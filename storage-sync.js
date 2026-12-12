@@ -1,7 +1,7 @@
 // =====================================================================
 // storage-sync.js · 本地持久化、示范数据与 GitHub 私有仓库双向云同步
 // =====================================================================
-const LOCAL_DATA_KEY = 'cuebeat_scheduler_v8';
+const LOCAL_DATA_KEY = 'cuebeat_scheduler_v9';
 const GH_CONFIG_KEY = 'cuebeat_github_config_v1';
 
 let ghConfig = {
@@ -257,8 +257,7 @@ function updateGitHubSyncBadges(status, customLabel = '') {
 
 function handleQuickSyncClick() {
     if (!ghConfig.token) {
-        switchMainTab('library');
-        switchLibSubTab('excluded');
+        openHiddenLibraryFromDrawer('excluded');
         showToast('请先粘贴你的 GitHub Token 即可开启双端同步', 'info');
         return;
     }
@@ -286,12 +285,13 @@ function base64ToUtf8(b64) {
 
 function buildCurrentPayload() {
     return {
-        version: 9,
+        version: 10,
         updatedAt: Date.now(),
         baseSongs: state.baseSongs,
         shows: state.shows,
         rules: state.rules,
         showOverrides: state.showOverrides,
+        showSpecials: state.showSpecials,
         showRequests: state.showRequests,
         comboMeta: state.comboMeta,
         showNotes: state.showNotes,
@@ -394,6 +394,7 @@ async function pullDataFromGitHub(silent = false) {
         if (Array.isArray(data.shows)) state.shows = data.shows;
         if (Array.isArray(data.rules)) state.rules = data.rules;
         if (data.showOverrides) state.showOverrides = data.showOverrides;
+        if (data.showSpecials) state.showSpecials = data.showSpecials;
         if (data.showRequests) state.showRequests = data.showRequests;
         if (data.comboMeta) state.comboMeta = data.comboMeta;
         if (data.showNotes) state.showNotes = data.showNotes;
@@ -455,6 +456,7 @@ function importBackupJson(event) {
             if (Array.isArray(data.shows)) state.shows = data.shows;
             if (Array.isArray(data.rules)) state.rules = data.rules;
             if (data.showOverrides) state.showOverrides = data.showOverrides;
+            if (data.showSpecials) state.showSpecials = data.showSpecials;
             if (data.showRequests) state.showRequests = data.showRequests;
             if (data.comboMeta) state.comboMeta = data.comboMeta;
             if (data.showNotes) state.showNotes = data.showNotes;

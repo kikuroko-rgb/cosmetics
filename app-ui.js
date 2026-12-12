@@ -1,12 +1,13 @@
 // =====================================================================
-// app-ui.js · 全局状态初始化、排期工作台、智能点歌交互与五大视图渲染
+// app-ui.js · 全局状态初始化、左侧滑出抽屉、排期工作台、3分组歌单与五大视图渲染
 // =====================================================================
 let state = {
     baseSongs: [],
     shows: [],
     rules: [],
     showOverrides: {},
-    showRequests: {},   // showId -> [{ song, order, zone, isOnline }]
+    showSpecials: {},   // showId -> [songName, ...] (最优先：单场限定)
+    showRequests: {},   // showId -> [{ song, order, zone, isOnline }] (第二优先：点歌)
     comboMeta: {},
     showNotes: {},
     schedules: {},
@@ -28,6 +29,7 @@ let state = {
     selectedNotesSong: '',
 
     selectedSetlistShowId: '',
+    smartEntryCategory: 'request', // 'request' | 'special'
     renameContext: null,
 
     calSubMode: 'timeline',
@@ -39,14 +41,16 @@ let state = {
     calAddStatusType: 'pending'
 };
 
+let setlistDiaryDebounceTimer = null;
+
 async function initApp() {
     loadGitHubConfig();
 
     let saved = null;
     try {
         const raw = localStorage.getItem(LOCAL_DATA_KEY)
-            || localStorage.getItem('cuebeat_scheduler_v7')
-            || localStorage.getItem('cuebeat_scheduler_v6');
+            || localStorage.getItem('cuebeat_scheduler_v8')
+            || localStorage.getItem('cuebeat_scheduler_v7');
         if (raw) saved = JSON.parse(raw);
     } catch (e) {}
 
@@ -55,6 +59,7 @@ async function initApp() {
         state.shows = saved.shows || [];
         state.rules = saved.rules || [];
         state.showOverrides = saved.showOverrides || {};
+        state.showSpecials = saved.showSpecials || {};
         state.showRequests = saved.showRequests || {};
         state.comboMeta = saved.comboMeta || {};
         state.showNotes = saved.showNotes || {};
@@ -66,6 +71,7 @@ async function initApp() {
         state.shows = JSON.parse(JSON.stringify(DEMO_SEED_DATA.shows));
         state.rules = JSON.parse(JSON.stringify(DEMO_SEED_DATA.rules));
         state.showOverrides = {};
+        state.showSpecials = {};
         state.showRequests = {};
         state.comboMeta = JSON.parse(JSON.stringify(DEMO_SEED_DATA.comboMeta));
         state.showNotes = JSON.parse(JSON.stringify(DEMO_SEED_DATA.showNotes));
@@ -122,7 +128,29 @@ function updateTopHeaderStats() {
 }
 
 // =====================================================================
-// 底部 5 标签导航
+// 右上角菜单触发 -> 左侧滑出抽屉 & 隐藏的「曲库同步」视图呼出
+// =====================================================================
+function openLeftSlideDrawer() {
+    const drawer = document.getElementById('left-slide-drawer');
+    document.getElementById('left-drawer-backdrop').classList.remove('hidden');
+    drawer.classList.remove('-translate-x-full', 'opacity-0', 'pointer-events-none');
+    lucide.createIcons();
+}
+
+function closeLeftSlideDrawer() {
+    const drawer = document.getElementById('left-slide-drawer');
+    document.getElementById('left-drawer-backdrop').classList.add('hidden');
+    drawer.classList.add('-translate-x-full', 'opacity-0', 'pointer-events-none');
+}
+
+function openHiddenLibraryFromDrawer(subTab = 'excluded') {
+    closeLeftSlideDrawer();
+    switchMainTab('library');
+    switchLibSubTab(subTab);
+}
+
+// =====================================================================
+// 底部 4 标签导航（支持切换至隐藏视图 library）
 // =====================================================================
 function switchMainTab(tabName) {
     state.activeMainTab = tabName;
@@ -282,7 +310,6 @@ function renderFocusBannerAndInventory() {
         }
     }
 
-    // 逐场独立计算剩余可抽数（自适应任意 1~N 场）
     const invBar = document.getElementById('per-show-inventory-bar');
     if (invBar) {
         let totalSum = 0;
@@ -326,7 +353,6 @@ function renderFocusBannerAndInventory() {
             `;
         }).join('');
 
-        // 统计未来 14 天排期概况
         const todayStr = getTodayStr();
         let scheduledDaysCount = 0;
         let totalPlannedItems = 0;
@@ -728,7 +754,9 @@ function renderModalDrawnContent(pick) {
         `${pick.showTitle} - ${formatSongWithRequestTag(pick.showId, pick.song)}`;
 
     const subBits = [`第 ${pick.showIndex} 场`];
-    if (reqInfo) {
+    if (isShowSpecialSong(pick.showId, pick.song)) {
+        subBits.push('单场限定');
+    } else if (reqInfo) {
         subBits.push(`点歌第 ${reqInfo.order} 首`);
         if (reqInfo.zone) subBits.push(`${reqInfo.zone}区`);
         if (reqInfo.isOnline) subBits.push('网选');
@@ -842,8 +870,7 @@ function openSnoozeInspectModal() {
         return;
     }
     toggleDockFilterDrawer(false);
-    switchMainTab('library');
-    switchLibSubTab('excluded');
+    openHiddenLibraryFromDrawer('excluded');
     showToast(`当前有 ${list.length} 首曲目处于 2 天暂缓中，可在此一键恢复`, 'info');
 }
 
@@ -1159,7 +1186,11 @@ function autoSaveShowFreeformNoteDebounced() {
         if (text) state.showNotes[showId] = text;
         else delete state.showNotes[showId];
         saveState();
-    }, 600);
+        if (state.selectedSetlistShowId === showId) {
+            const setlistDiary = document.getElementById('setlist-diary-textarea');
+            if (setlistDiary) setlistDiary.value = text;
+        }
+    }, 500);
 }
 
 async function saveShowFreeformNote() {
@@ -1173,104 +1204,171 @@ async function saveShowFreeformNote() {
 }
 
 // =====================================================================
-// 视图 3：场次歌单 + 智能点歌快填 + 最近常点 Top 10 (Tab: setlist)
+// 视图 3：场次歌单（顶部 Summary 亮点日记 + 弹窗录点歌/限定 + 3分组置顶严格一歌一行）
 // =====================================================================
+function autoSaveSetlistDiaryDebounced() {
+    const hint = document.getElementById('setlist-diary-saved-hint');
+    if (hint) hint.textContent = '保存中...';
+    clearTimeout(setlistDiaryDebounceTimer);
+    setlistDiaryDebounceTimer = setTimeout(async () => {
+        const showId = state.selectedSetlistShowId;
+        if (!showId) return;
+        const text = (document.getElementById('setlist-diary-textarea').value || '').trim();
+        if (text) state.showNotes[showId] = text;
+        else delete state.showNotes[showId];
+        await saveState();
+        if (hint) hint.textContent = '已保存 · 同步当日记录';
+        if (state.selectedNotesShowId === showId) {
+            const notesTa = document.getElementById('notes-freeform-textarea');
+            if (notesTa) notesTa.value = text;
+        }
+    }, 500);
+}
+
+function openSmartEntryModal(category = 'request') {
+    setSmartEntryCategory(category);
+    document.getElementById('setlist-quick-request-input').value = '';
+    renderRecentTopRequestsBar();
+    document.getElementById('smart-entry-modal').classList.remove('hidden');
+    lucide.createIcons();
+    setTimeout(() => document.getElementById('setlist-quick-request-input').focus(), 50);
+}
+
+function closeSmartEntryModal() {
+    document.getElementById('smart-entry-modal').classList.add('hidden');
+}
+
+function setSmartEntryCategory(cat) {
+    state.smartEntryCategory = cat;
+    const reqBtn = document.getElementById('entry-cat-request-btn');
+    const spcBtn = document.getElementById('entry-cat-special-btn');
+    const hintEl = document.getElementById('smart-entry-hint-text');
+
+    if (cat === 'special') {
+        spcBtn.className = 'py-1.5 px-2.5 rounded-lg text-xs font-extrabold bg-forest text-white shadow-2xs transition';
+        reqBtn.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold text-sage-muted hover:text-sage-ink transition';
+        hintEl.innerHTML = '录入<strong>单场限定曲目</strong>（将置于列表最顶端第一组），括号内容自动提取为亮点备注，空格或逗号分隔多个。';
+    } else {
+        reqBtn.className = 'py-1.5 px-2.5 rounded-lg text-xs font-extrabold bg-coral text-white shadow-2xs transition';
+        spcBtn.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold text-sage-muted hover:text-sage-ink transition';
+        hintEl.innerHTML = '支持空格或逗号分隔多个，例：<code class="bg-sage-tint px-1 rounded text-sage-ink">a女鞋(+意外) b绅士 意外（清唱副歌）</code>（第3首起默认网选，括号内容自动提入备注）';
+    }
+}
+
 function renderRecentTopRequestsBar() {
     const bar = document.getElementById('recent-top-requests-bar');
     if (!bar) return;
-    const top10 = getRecentTopRequestedSongs();
-    bar.innerHTML = top10.map(name => `
-        <button type="button" onclick="quickAppendTopRequestSong('${escapeJs(name)}')" class="px-2.5 py-0.5 rounded-full bg-white hover:bg-coral hover:text-white text-sage-ink border border-sage-border text-[11px] font-bold transition cursor-pointer">
+    const freq = {};
+    Object.values(state.showRequests || {}).forEach(list => {
+        if (!Array.isArray(list)) return;
+        list.forEach(item => {
+            if (item.song) freq[item.song] = (freq[item.song] || 0) + 1;
+        });
+    });
+    const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]).map(e => e[0]);
+    const poolExtras = [
+        '女鞋', '绅士', '意外', '方圆几里', '迟迟', '洛城', '野心', '渡',
+        '其实', '认真的雪', '演员', '丑八怪', '动物世界', '怪咖', '粉钻',
+        '违背的青春', '骆驼', '媚人', '天外来物', '深深爱过你', '跃'
+    ];
+    poolExtras.forEach(name => {
+        if (!sorted.includes(name)) sorted.push(name);
+    });
+
+    bar.innerHTML = sorted.slice(0, 18).map(name => `
+        <button type="button" onclick="appendTokenToSmartEntryInput('${escapeJs(name)}')" class="shrink-0 px-2.5 py-1 rounded-full bg-sage-tint hover:bg-coral hover:text-white text-sage-ink border border-sage-border text-[11px] font-bold transition cursor-pointer">
             + ${escapeHtml(name)}
         </button>
     `).join('');
 }
 
-async function submitSmartRequests() {
+function appendTokenToSmartEntryInput(songName) {
+    const input = document.getElementById('setlist-quick-request-input');
+    if (!input) return;
+    const cur = input.value.trim();
+    input.value = cur ? `${cur} ${songName}` : songName;
+    input.focus();
+}
+
+async function submitSmartEntryFromModal() {
     const showId = state.selectedSetlistShowId;
     if (!showId) return;
     const input = document.getElementById('setlist-quick-request-input');
     const raw = (input.value || '').trim();
     if (!raw) {
-        showToast('请输入点歌内容，例如：a女鞋(+意外) b绅士 意外', 'warning');
-        return;
-    }
-
-    if (!Array.isArray(state.showRequests[showId])) state.showRequests[showId] = [];
-    const existingCount = state.showRequests[showId].length;
-    const parsedItems = parseSmartRequestInput(raw, existingCount);
-
-    if (parsedItems.length === 0) {
-        showToast('未识别到有效歌名，请检查输入格式', 'warning');
+        showToast('请输入曲目名称', 'warning');
         return;
     }
 
     const defaultPriority = document.getElementById('quick-req-priority-check').checked;
-    parsedItems.forEach(item => {
-        const sameIdx = state.showRequests[showId].findIndex(r => r.song === item.song);
-        if (sameIdx !== -1) {
-            state.showRequests[showId][sameIdx] = {
-                song: item.song,
-                order: item.order,
-                zone: item.zone,
-                isOnline: item.isOnline
-            };
-        } else {
-            state.showRequests[showId].push({
-                song: item.song,
-                order: item.order,
-                zone: item.zone,
-                isOnline: item.isOnline
-            });
+    const isSpecialMode = state.smartEntryCategory === 'special';
+
+    if (isSpecialMode) {
+        if (!Array.isArray(state.showSpecials[showId])) state.showSpecials[showId] = [];
+        const parsedItems = parseSmartRequestInput(raw, 0);
+        if (parsedItems.length === 0) {
+            showToast('未识别到有效歌名', 'warning');
+            return;
         }
-
-        if (item.extractedNote || defaultPriority) {
-            const prevMeta = getComboMeta(showId, item.song);
-            updateComboMeta(showId, item.song, {
-                highlight: item.extractedNote || prevMeta.highlight,
-                isPriority: Boolean(defaultPriority || item.extractedNote || prevMeta.isPriority)
-            });
+        parsedItems.forEach(item => {
+            if (!state.showSpecials[showId].includes(item.song)) {
+                state.showSpecials[showId].push(item.song);
+            }
+            if (item.extractedNote || defaultPriority) {
+                const prevMeta = getComboMeta(showId, item.song);
+                updateComboMeta(showId, item.song, {
+                    highlight: item.extractedNote || prevMeta.highlight,
+                    isPriority: Boolean(defaultPriority || item.extractedNote || prevMeta.isPriority)
+                });
+            }
+        });
+        closeSmartEntryModal();
+        await saveState();
+        renderSetlistView();
+        renderFocusBannerAndInventory();
+        updateDrawMetrics();
+        showToast(`已置顶加入 ${parsedItems.length} 首「单场限定」`, 'success');
+    } else {
+        if (!Array.isArray(state.showRequests[showId])) state.showRequests[showId] = [];
+        const existingCount = state.showRequests[showId].length;
+        const parsedItems = parseSmartRequestInput(raw, existingCount);
+        if (parsedItems.length === 0) {
+            showToast('未识别到有效歌名', 'warning');
+            return;
         }
-    });
+        parsedItems.forEach(item => {
+            const sameIdx = state.showRequests[showId].findIndex(r => r.song === item.song);
+            if (sameIdx !== -1) {
+                state.showRequests[showId][sameIdx] = {
+                    song: item.song,
+                    order: item.order,
+                    zone: item.zone,
+                    isOnline: item.isOnline
+                };
+            } else {
+                state.showRequests[showId].push({
+                    song: item.song,
+                    order: item.order,
+                    zone: item.zone,
+                    isOnline: item.isOnline
+                });
+            }
 
-    input.value = '';
-    await saveState();
-    renderSetlistView();
-    renderFocusBannerAndInventory();
-    updateDrawMetrics();
-    showToast(`已录入 ${parsedItems.length} 首点歌（第3首起已默认勾选网选）`, 'success');
-}
-
-async function quickAppendTopRequestSong(songName) {
-    const showId = state.selectedSetlistShowId;
-    if (!showId) return;
-    if (!Array.isArray(state.showRequests[showId])) state.showRequests[showId] = [];
-
-    const existingIdx = state.showRequests[showId].findIndex(r => r.song === songName);
-    if (existingIdx !== -1) {
-        showToast(`本场点歌已包含《${songName}》`, 'info');
-        return;
+            if (item.extractedNote || defaultPriority) {
+                const prevMeta = getComboMeta(showId, item.song);
+                updateComboMeta(showId, item.song, {
+                    highlight: item.extractedNote || prevMeta.highlight,
+                    isPriority: Boolean(defaultPriority || item.extractedNote || prevMeta.isPriority)
+                });
+            }
+        });
+        closeSmartEntryModal();
+        await saveState();
+        renderSetlistView();
+        renderFocusBannerAndInventory();
+        updateDrawMetrics();
+        showToast(`已录入 ${parsedItems.length} 首点歌（置顶至第二组）`, 'success');
     }
-
-    const order = state.showRequests[showId].length + 1;
-    const isOnline = order >= 3;
-    state.showRequests[showId].push({
-        song: songName,
-        order,
-        zone: '',
-        isOnline
-    });
-
-    const defaultPriority = document.getElementById('quick-req-priority-check').checked;
-    if (defaultPriority) {
-        updateComboMeta(showId, songName, { isPriority: true });
-    }
-
-    await saveState();
-    renderSetlistView();
-    renderFocusBannerAndInventory();
-    updateDrawMetrics();
-    showToast(`已追加点歌${order}：《${songName}》${isOnline ? '（默认网选）' : ''}`, 'success');
 }
 
 async function cycleSetlistRequestZone(songName) {
@@ -1307,6 +1405,82 @@ async function editSetlistInlineNote(songName) {
     updateDrawMetrics();
 }
 
+function renderSingleSetlistRowHtml(showId, song, rowNumber, groupType, reqInfo = null) {
+    const meta = getComboMeta(showId, song);
+    const isExcluded = meta.status === 'full' || meta.status === 'insufficient';
+
+    const statusOptions = [
+        { key: 'pending', label: '待', title: '待发', activeCls: 'bg-forest text-white' },
+        { key: 'clip', label: '片', title: '已发片段', activeCls: 'bg-sky-600 text-white' },
+        { key: 'full', label: '整', title: '已发整曲', activeCls: 'bg-emeraldok text-white' },
+        { key: 'insufficient', label: '缺', title: '素材不足', activeCls: 'bg-rose-600 text-white' }
+    ];
+
+    const pillsHtml = statusOptions.map(opt => {
+        const active = meta.status === opt.key;
+        return `
+            <button onclick="changeSetlistSongStatus('${escapeJs(song)}', '${opt.key}')" title="${opt.title}" class="w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center transition cursor-pointer ${
+                active ? opt.activeCls : 'bg-white text-sage-muted hover:text-sage-ink border border-sage-border/80'
+            }">
+                ${opt.label}
+            </button>
+        `;
+    }).join('');
+
+    let prefixBadgeHtml = '';
+    let rowTintCls = 'bg-sage-tint/75 border-sage-border';
+
+    if (groupType === 'special') {
+        prefixBadgeHtml = `<span class="px-1 py-0.2 rounded bg-forest text-white text-[9px] font-extrabold shrink-0">限定</span>`;
+        rowTintCls = 'bg-forest-mist/60 border-forest/25';
+    } else if (groupType === 'request' && reqInfo) {
+        prefixBadgeHtml = `
+            <span class="px-1 py-0.2 rounded bg-coral text-white text-[9px] font-extrabold shrink-0">点${reqInfo.order}</span>
+            <button onclick="cycleSetlistRequestZone('${escapeJs(song)}')" title="切换 A/B/C/D 方位或留空" class="px-1 py-0.2 rounded border text-[9px] font-bold shrink-0 cursor-pointer ${
+                reqInfo.zone ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-white border-sage-border text-sage-muted'
+            }">${reqInfo.zone ? reqInfo.zone : '位'}</button>
+            <button onclick="toggleSetlistRequestOnline('${escapeJs(song)}')" title="切换网选/现场" class="px-1 py-0.2 rounded border text-[9px] font-bold shrink-0 cursor-pointer ${
+                reqInfo.isOnline ? 'bg-purple-50 border-purple-200 text-purple-700' : 'bg-white border-sage-border text-sage-muted'
+            }">${reqInfo.isOnline ? '网' : '现'}</button>
+        `;
+        rowTintCls = 'bg-coral-soft/40 border-coral/25';
+    }
+
+    if (isExcluded) {
+        rowTintCls = 'bg-sage-tint/45 border-sage-border/60 opacity-75';
+    } else if (meta.status === 'clip') {
+        rowTintCls = 'bg-sky-50/55 border-sky-200';
+    }
+
+    const noteChipHtml = meta.highlight
+        ? `<button onclick="editSetlistInlineNote('${escapeJs(song)}')" title="${escapeHtml(meta.highlight)}" class="max-w-[76px] truncate px-1 py-0.2 rounded bg-amberwarm-soft text-amberwarm-dark text-[9px] font-semibold shrink-0 cursor-pointer">${escapeHtml(meta.highlight)}</button>`
+        : `<button onclick="editSetlistInlineNote('${escapeJs(song)}')" title="添加亮点或备注" class="text-[10px] text-sage-muted/65 hover:text-forest shrink-0 cursor-pointer">+</button>`;
+
+    return `
+        <div class="px-2 py-1.5 rounded-xl border transition flex items-center justify-between gap-1 flex-nowrap min-w-0 ${rowTintCls}">
+            <div class="flex items-center gap-1 min-w-0 flex-1 flex-nowrap overflow-hidden">
+                <span class="w-4.5 h-4.5 px-1 rounded bg-white text-forest font-mono font-extrabold text-[10px] flex items-center justify-center shrink-0">
+                    ${rowNumber}
+                </span>
+                ${prefixBadgeHtml}
+                <span onclick="openRenameModal('setlist', '${escapeJs(song)}')" title="${escapeHtml(song)}" class="text-xs font-extrabold truncate cursor-pointer hover:text-forest ${isExcluded ? 'line-through text-sage-muted' : 'text-sage-ink'}">
+                    ${escapeHtml(song)}
+                </span>
+                ${meta.isPriority ? '<span class="text-[9px] shrink-0">🔥</span>' : ''}
+                ${noteChipHtml}
+                ${meta.isSnoozed ? '<span class="px-1 rounded bg-amberwarm-soft text-amberwarm-dark text-[9px] font-bold shrink-0">2d</span>' : ''}
+            </div>
+
+            <div class="flex items-center gap-0.5 shrink-0 flex-nowrap">
+                ${pillsHtml}
+                <button onclick="removeSetlistSongByGroup('${escapeJs(song)}', '${groupType}')" title="本场移除" class="p-0.5 rounded hover:bg-white text-sage-muted hover:text-coral transition ml-0.5 cursor-pointer">
+                    <i data-lucide="x" class="w-3 h-3"></i>
+                </button>
+            </div>
+        </div>
+    `;
+}
+
 function renderSetlistView() {
     const select = document.getElementById('setlist-show-select');
     if (!state.shows.length) return;
@@ -1320,37 +1494,22 @@ function renderSetlistView() {
     ).join('');
     select.value = state.selectedSetlistShowId;
 
-    renderRecentTopRequestsBar();
-
     const showId = state.selectedSetlistShowId;
-    const hasOverride = Boolean(state.showOverrides[showId]?.customList) || Boolean((state.showRequests[showId] || []).length);
-    const badge = document.getElementById('setlist-source-badge');
-    const overrideBar = document.getElementById('setlist-override-bar');
-
-    if (hasOverride) {
-        badge.textContent = '含本场点歌/微调';
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-coral-soft text-coral';
-        overrideBar.classList.remove('hidden');
-    } else {
-        badge.textContent = '规则自动推演';
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-forest-mist text-forest';
-        overrideBar.classList.add('hidden');
+    const diaryTa = document.getElementById('setlist-diary-textarea');
+    if (diaryTa) {
+        diaryTa.value = state.showNotes[showId] || '';
     }
 
-    const noteText = (state.showNotes[showId] || '').trim();
-    const noteBanner = document.getElementById('setlist-freeform-note-banner');
-    if (noteText) {
-        noteBanner.classList.remove('hidden');
-        document.getElementById('setlist-freeform-note-text').textContent = noteText;
-    } else {
-        noteBanner.classList.add('hidden');
-    }
+    const { specials, requests, regular } = getGroupedSetlistForShow(showId);
+    const hasCustom = Boolean(state.showOverrides[showId]?.customList) || specials.length > 0 || requests.length > 0;
+    const resetBtn = document.getElementById('setlist-reset-override-btn');
+    if (resetBtn) resetBtn.classList.toggle('hidden', !hasCustom);
 
-    const songs = getEffectiveSetlistForShow(showId);
-    const total = songs.length;
+    const allSongs = [...specials, ...requests.map(r => r.song), ...regular];
+    const total = allSongs.length;
     let fullCnt = 0, clipCnt = 0, insuffCnt = 0, pendingCnt = 0;
 
-    songs.forEach(s => {
+    allSongs.forEach(s => {
         const st = getComboMeta(showId, s).status;
         if (st === 'full') fullCnt++;
         else if (st === 'clip') clipCnt++;
@@ -1359,11 +1518,11 @@ function renderSetlistView() {
     });
 
     document.getElementById('setlist-stats-text').innerHTML = `
-        <span>共 <strong class="font-mono text-forest">${total}</strong> 首</span>
+        <span>当场共 <strong class="font-mono text-forest">${total}</strong> 首</span>
         <span class="text-emeraldok">整曲 ${fullCnt}</span>
         <span class="text-sky-600">片段 ${clipCnt}</span>
         <span class="text-rose-600">不足 ${insuffCnt}</span>
-        <span class="text-coral">可抽 ${pendingCnt + clipCnt}</span>
+        <span class="text-coral">剩可抽 ${pendingCnt + clipCnt}</span>
     `;
 
     const safeTotal = total || 1;
@@ -1377,78 +1536,57 @@ function renderSetlistView() {
         return;
     }
 
-    listEl.innerHTML = songs.map((song, idx) => {
-        const meta = getComboMeta(showId, song);
-        const reqInfo = getShowRequestInfo(showId, song);
-        const isExcluded = meta.status === 'full' || meta.status === 'insufficient';
+    let htmlParts = [];
+    let seq = 1;
 
-        const statusOptions = [
-            { key: 'pending', label: '待发', activeCls: 'bg-forest text-white' },
-            { key: 'clip', label: '片段', activeCls: 'bg-sky-600 text-white' },
-            { key: 'full', label: '整曲', activeCls: 'bg-emeraldok text-white' },
-            { key: 'insufficient', label: '不足', activeCls: 'bg-rose-600 text-white' }
-        ];
-
-        const pillsHtml = statusOptions.map(opt => {
-            const active = meta.status === opt.key;
-            return `
-                <button onclick="changeSetlistSongStatus('${escapeJs(song)}', '${opt.key}')" class="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-bold transition ${
-                    active ? opt.activeCls : 'bg-white text-sage-muted hover:text-sage-ink border border-sage-border/80'
-                }">
-                    ${opt.label}
-                </button>
-            `;
-        }).join('');
-
-        const reqBadgesHtml = reqInfo ? `
-            <span class="px-1.5 py-0.2 rounded bg-coral text-white text-[9px] font-extrabold shrink-0">点歌${reqInfo.order}</span>
-            <button onclick="cycleSetlistRequestZone('${escapeJs(song)}')" title="点击切换 A/B/C/D 方位或留空" class="px-1.5 py-0.2 rounded border text-[9px] font-bold shrink-0 ${
-                reqInfo.zone ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-white border-sage-border text-sage-muted'
-            }">${reqInfo.zone ? reqInfo.zone + '区' : '方位'}</button>
-            <button onclick="toggleSetlistRequestOnline('${escapeJs(song)}')" title="点击切换网选/现场" class="px-1.5 py-0.2 rounded border text-[9px] font-bold shrink-0 ${
-                reqInfo.isOnline ? 'bg-purple-50 border-purple-200 text-purple-700' : 'bg-white border-sage-border text-sage-muted'
-            }">${reqInfo.isOnline ? '网选' : '现场'}</button>
-        ` : '';
-
-        const noteChipHtml = meta.highlight
-            ? `<button onclick="editSetlistInlineNote('${escapeJs(song)}')" title="${escapeHtml(meta.highlight)}" class="max-w-[140px] truncate px-1.5 py-0.2 rounded bg-amberwarm-soft text-amberwarm-dark text-[10px] font-semibold shrink-0">${escapeHtml(meta.highlight)}</button>`
-            : `<button onclick="editSetlistInlineNote('${escapeJs(song)}')" class="text-[10px] text-sage-muted/70 hover:text-forest shrink-0">+备注</button>`;
-
-        return `
-            <div class="px-2.5 py-1.5 rounded-xl border transition flex items-center justify-between gap-1.5 ${
-                isExcluded
-                    ? 'bg-sage-tint/45 border-sage-border/60 opacity-75'
-                    : meta.status === 'clip'
-                        ? 'bg-sky-50/55 border-sky-200'
-                        : reqInfo
-                            ? 'bg-coral-soft/35 border-coral/25'
-                            : 'bg-sage-tint/75 border-sage-border'
-            }">
-                <div class="flex items-center gap-1.5 min-w-0 flex-1 flex-wrap">
-                    <span class="w-5 h-5 rounded-md bg-white text-forest font-mono font-extrabold text-[11px] flex items-center justify-center shrink-0">
-                        ${idx + 1}
-                    </span>
-                    ${reqBadgesHtml}
-                    <span onclick="openRenameModal('setlist', ${idx}, '${escapeJs(song)}')" class="text-xs sm:text-sm font-extrabold truncate cursor-pointer hover:text-forest ${isExcluded ? 'line-through text-sage-muted' : 'text-sage-ink'}">
-                        ${escapeHtml(song)}
-                    </span>
-                    ${meta.isPriority ? '<span class="px-1 py-0.2 rounded bg-coral text-white text-[9px] font-bold shrink-0">🔥</span>' : ''}
-                    ${noteChipHtml}
-                    ${meta.isSnoozed ? '<span class="px-1 py-0.2 rounded bg-amberwarm-soft text-amberwarm-dark text-[9px] font-bold shrink-0">2d</span>' : ''}
-                </div>
-
-                <div class="flex items-center gap-1 shrink-0">
-                    <div class="flex items-center gap-0.5">
-                        ${pillsHtml}
-                    </div>
-                    <button onclick="removeSetlistSong(${idx}, '${escapeJs(song)}')" title="本场移除" class="p-1 rounded-md hover:bg-white text-sage-muted hover:text-coral transition ml-0.5">
-                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
+    // 第一组：单场限定（最优先置顶）
+    if (specials.length > 0) {
+        htmlParts.push(`
+            <div class="flex items-center justify-between pt-0.5 pb-1">
+                <span class="text-[11px] font-extrabold text-forest flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-forest"></span>
+                    <span>一、单场限定（最优先 · ${specials.length} 首）</span>
+                </span>
+                <button onclick="openSmartEntryModal('special')" class="text-[10px] font-bold text-forest hover:underline">+ 追加限定</button>
             </div>
-        `;
-    }).join('');
+            <div class="setlist-two-col-grid">
+                ${specials.map(song => renderSingleSetlistRowHtml(showId, song, seq++, 'special', null)).join('')}
+            </div>
+        `);
+    }
 
+    // 第二组：点歌（第二优先）
+    if (requests.length > 0) {
+        htmlParts.push(`
+            <div class="flex items-center justify-between ${specials.length > 0 ? 'pt-2.5' : 'pt-0.5'} pb-1">
+                <span class="text-[11px] font-extrabold text-coral flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-coral"></span>
+                    <span>二、现场与网选点歌（第二优先 · ${requests.length} 首）</span>
+                </span>
+                <button onclick="openSmartEntryModal('request')" class="text-[10px] font-bold text-coral hover:underline">+ 继续点歌</button>
+            </div>
+            <div class="setlist-two-col-grid">
+                ${requests.map(req => renderSingleSetlistRowHtml(showId, req.song, seq++, 'request', req)).join('')}
+            </div>
+        `);
+    }
+
+    // 第三组：常规歌单
+    if (regular.length > 0) {
+        htmlParts.push(`
+            <div class="flex items-center justify-between ${(specials.length > 0 || requests.length > 0) ? 'pt-2.5' : 'pt-0.5'} pb-1">
+                <span class="text-[11px] font-extrabold text-sage-muted flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-sage-muted"></span>
+                    <span>三、常规固定歌单（${regular.length} 首）</span>
+                </span>
+            </div>
+            <div class="setlist-two-col-grid">
+                ${regular.map(song => renderSingleSetlistRowHtml(showId, song, seq++, 'regular', null)).join('')}
+            </div>
+        `);
+    }
+
+    listEl.innerHTML = htmlParts.join('');
     lucide.createIcons();
 }
 
@@ -1465,11 +1603,6 @@ function stepSelectedShow(delta) {
     renderSetlistView();
 }
 
-function jumpToNotesForCurrentShow() {
-    state.selectedNotesShowId = state.selectedSetlistShowId;
-    switchMainTab('notes');
-}
-
 async function changeSetlistSongStatus(songName, newStatus) {
     const showId = state.selectedSetlistShowId;
     if (!showId) return;
@@ -1482,42 +1615,30 @@ async function changeSetlistSongStatus(songName, newStatus) {
 
 function ensureShowOverrideList(showId) {
     if (!state.showOverrides[showId] || !Array.isArray(state.showOverrides[showId].customList)) {
-        state.showOverrides[showId] = { customList: getEffectiveSetlistForShow(showId) };
+        state.showOverrides[showId] = { customList: getBaseRegularSetlistForShow(showId) };
     }
     return state.showOverrides[showId].customList;
 }
 
-async function addSongToCurrentShow() {
+async function removeSetlistSongByGroup(songName, groupType) {
     const showId = state.selectedSetlistShowId;
     if (!showId) return;
-    const input = document.getElementById('setlist-add-song-input');
-    const cleanName = input.value.trim().replace(/^[《<【「]+|[》>】」]+$/g, '');
-    if (!cleanName) { showToast('请输入歌名', 'warning'); return; }
 
-    const list = ensureShowOverrideList(showId);
-    if (list.includes(cleanName)) { showToast('本场已存在该歌曲', 'info'); return; }
-    list.push(cleanName);
-    input.value = '';
-    await saveState();
-    renderSetlistView();
-    renderFocusBannerAndInventory();
-    showToast(`已在本场新增《${cleanName}》`, 'success');
-}
-
-async function removeSetlistSong(index, songName) {
-    const showId = state.selectedSetlistShowId;
-    if (Array.isArray(state.showRequests[showId])) {
+    if (groupType === 'special' && Array.isArray(state.showSpecials[showId])) {
+        state.showSpecials[showId] = state.showSpecials[showId].filter(s => s !== songName);
+    } else if (groupType === 'request' && Array.isArray(state.showRequests[showId])) {
         state.showRequests[showId] = state.showRequests[showId].filter(r => r.song !== songName);
         state.showRequests[showId].forEach((r, i) => { r.order = i + 1; });
+    } else {
+        const list = ensureShowOverrideList(showId);
+        const pos = list.indexOf(songName);
+        if (pos !== -1) list.splice(pos, 1);
     }
-    const list = ensureShowOverrideList(showId);
-    const idxInList = list.indexOf(songName);
-    if (idxInList !== -1) list.splice(idxInList, 1);
-    else if (index >= 0 && index < list.length) list.splice(index, 1);
 
     await saveState();
     renderSetlistView();
     renderFocusBannerAndInventory();
+    updateDrawMetrics();
     showToast(`已从本场移除《${songName}》`, 'info');
 }
 
@@ -1525,15 +1646,17 @@ async function resetCurrentShowOverride() {
     const showId = state.selectedSetlistShowId;
     if (!showId) return;
     delete state.showOverrides[showId];
+    delete state.showSpecials[showId];
     delete state.showRequests[showId];
     await saveState();
     renderSetlistView();
     renderFocusBannerAndInventory();
+    updateDrawMetrics();
     showToast('已恢复规则推演歌单', 'success');
 }
 
-function openRenameModal(mode, index, oldName) {
-    state.renameContext = { mode, index, oldName };
+function openRenameModal(mode, oldName, baseIndex = -1) {
+    state.renameContext = { mode, index: baseIndex, oldName };
     document.getElementById('rename-modal-input').value = oldName;
     const scopeBox = document.getElementById('rename-scope-options');
     scopeBox.innerHTML = mode === 'base'
@@ -1558,13 +1681,17 @@ async function confirmRenameSong(scope) {
 
     if (scope === 'show-only' && mode === 'setlist') {
         const showId = state.selectedSetlistShowId;
+        if (Array.isArray(state.showSpecials[showId])) {
+            const sIdx = state.showSpecials[showId].indexOf(oldName);
+            if (sIdx !== -1) state.showSpecials[showId][sIdx] = newName;
+        }
         const reqInfo = getShowRequestInfo(showId, oldName);
         if (reqInfo) reqInfo.song = newName;
         const list = ensureShowOverrideList(showId);
         const pos = list.indexOf(oldName);
         if (pos !== -1) list[pos] = newName;
     } else if (scope === 'global-base') {
-        if (mode === 'base') {
+        if (mode === 'base' && index >= 0) {
             state.baseSongs[index] = newName;
         } else {
             const baseIdx = state.baseSongs.indexOf(oldName);
@@ -1630,9 +1757,7 @@ function renderPublishTimelineView() {
         .filter(d => Array.isArray(state.schedules[d]) && state.schedules[d].length > 0)
         .sort((a, b) => b.localeCompare(a));
 
-    if (!allDates.includes(todayStr)) {
-        allDates.unshift(todayStr);
-    }
+    if (!allDates.includes(todayStr)) allDates.unshift(todayStr);
 
     let matchedDays = 0;
     let html = '';
@@ -1800,9 +1925,7 @@ function renderCalendarMonthGrid() {
         let cellStyle = logs.length > 0
             ? 'bg-forest-mist/45 border border-forest/15'
             : 'bg-sage-tint/65 hover:bg-sage-tint';
-        if (isSelected) {
-            cellStyle = 'bg-white ring-2 ring-forest shadow-2xs';
-        }
+        if (isSelected) cellStyle = 'bg-white ring-2 ring-forest shadow-2xs';
 
         html += `
             <button onclick="selectCalDate('${dateStr}')" class="min-h-[58px] sm:min-h-[68px] p-1 rounded-xl ${cellStyle} flex flex-col items-center justify-start gap-0.5 transition cursor-pointer overflow-hidden">
@@ -1880,7 +2003,7 @@ function renderCalendarSelectedDetail() {
 }
 
 // =====================================================================
-// 视图 5：曲库、换歌规则与同步/排除库 (Tab: library)
+// 视图 5：曲库、换歌规则与同步/排除库（由右上角左侧滑出抽屉呼出）
 // =====================================================================
 function switchLibSubTab(subTab) {
     state.activeLibSubTab = subTab;
@@ -1918,7 +2041,7 @@ function renderBaseSongsList() {
                 <span class="text-xs sm:text-sm font-bold text-sage-ink truncate">《${escapeHtml(song)}》</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-                <button onclick="openRenameModal('base', ${idx}, '${escapeJs(song)}')" class="p-1 rounded-lg hover:bg-white text-sage-muted hover:text-forest">
+                <button onclick="openRenameModal('base', '${escapeJs(song)}', ${idx})" class="p-1 rounded-lg hover:bg-white text-sage-muted hover:text-forest">
                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                 </button>
                 <button onclick="moveBaseSong(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded-lg hover:bg-white text-sage-muted disabled:opacity-30">
@@ -2026,6 +2149,7 @@ async function deleteShowItem(idx) {
     const removed = state.shows.splice(idx, 1)[0];
     if (removed) {
         delete state.showOverrides[removed.id];
+        delete state.showSpecials[removed.id];
         delete state.showRequests[removed.id];
     }
     await saveState();

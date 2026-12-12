@@ -1,5 +1,5 @@
 // =====================================================================
-// setlist-rules.js · 默认歌单、换歌规则推演与智能点歌解析引擎
+// setlist-rules.js · 默认歌单、换歌规则推演与 3 分组智能点歌/限定引擎
 // =====================================================================
 
 function makeComboKey(showId, songName) {
@@ -32,13 +32,23 @@ function updateComboMeta(showId, songName, patch) {
     state.comboMeta[key] = { ...prev, ...patch };
 }
 
-// 获取某场的结构化点歌元数据 map: songName -> { order, zone, isOnline }
+function getShowSpecialSongs(showId) {
+    return Array.isArray(state.showSpecials[showId]) ? state.showSpecials[showId] : [];
+}
+
 function getShowRequestInfo(showId, songName) {
     const reqList = state.showRequests[showId] || [];
     return reqList.find(r => r.song === songName) || null;
 }
 
+function isShowSpecialSong(showId, songName) {
+    return getShowSpecialSongs(showId).includes(songName);
+}
+
 function formatSongWithRequestTag(showId, songName) {
+    if (isShowSpecialSong(showId, songName)) {
+        return `[单场限定] 《${songName}》`;
+    }
     const info = getShowRequestInfo(showId, songName);
     if (!info) return `《${songName}》`;
     const tags = [`点歌${info.order}`];
@@ -47,8 +57,8 @@ function formatSongWithRequestTag(showId, songName) {
     return `[${tags.join('·')}] 《${songName}》`;
 }
 
-// 规则推演 + 专属微调 + 本场点歌列表合并
-function getEffectiveSetlistForShow(showId) {
+// 获取单场常规歌单（排除单场限定与点歌后的基准/规则/微调列表）
+function getBaseRegularSetlistForShow(showId) {
     let list = [];
     if (state.showOverrides[showId] && Array.isArray(state.showOverrides[showId].customList)) {
         list = [...state.showOverrides[showId].customList];
@@ -74,23 +84,33 @@ function getEffectiveSetlistForShow(showId) {
             }
         });
     }
-
-    // 合并本场结构化点歌
-    const reqList = state.showRequests[showId] || [];
-    reqList.forEach(r => {
-        if (r.song && !list.includes(r.song)) {
-            list.push(r.song);
-        }
-    });
-
     return list;
 }
 
-// 智能点歌文本解析：
-// 支持：a女鞋(+意外) b绅士 意外（清唱副歌）
-// 1. 提取括号内的纯文本作为亮点/连点加唱备注（不含括号）
-// 2. 识别前后缀方位 A/B/C/D（未知留空）
-// 3. 第 1、2 首默认非网选，第 3 首起默认勾选网选
+// 3 分组结构化歌单：1.单场限定（最优先） -> 2.点歌（第二优先） -> 3.常规歌单（第三）
+function getGroupedSetlistForShow(showId) {
+    const specials = [...getShowSpecialSongs(showId)];
+    const requests = (state.showRequests[showId] || []).filter(r => r.song && !specials.includes(r.song));
+    const reqSongNames = new Set(requests.map(r => r.song));
+    const specialSet = new Set(specials);
+
+    const regular = getBaseRegularSetlistForShow(showId).filter(
+        s => !specialSet.has(s) && !reqSongNames.has(s)
+    );
+
+    return { specials, requests, regular };
+}
+
+// 扁平化合并列表（按优先级顺序：单场限定 -> 点歌 -> 常规歌单）
+function getEffectiveSetlistForShow(showId) {
+    const { specials, requests, regular } = getGroupedSetlistForShow(showId);
+    return [...specials, ...requests.map(r => r.song), ...regular];
+}
+
+// 智能点歌 / 限定文本解析：
+// 1. 剥离中英文括号 (...) / （...） 提取纯文本作为亮点/连点加唱备注（不含括号）
+// 2. 识别 A/B/C/D 方位（未知留空）
+// 3. 第 3 首起默认网选
 function parseSmartRequestInput(rawText, existingCount = 0) {
     const tokens = [];
     let buf = '';
@@ -118,14 +138,12 @@ function parseSmartRequestInput(rawText, existingCount = 0) {
         let cleaned = tok.replace(/^(点歌[:：]?|点歌\d+[:：]?)/i, '').trim();
         if (!cleaned) return;
 
-        // 提取中英文括号内的纯文本（不包含括号）
         let extractedNote = '';
         cleaned = cleaned.replace(/[（(]([^()（）]+)[)）]/g, (_, inner) => {
             extractedNote = inner.trim();
             return '';
         }).trim();
 
-        // 提取方位 A/B/C/D（未知留空）
         let zone = '';
         const prefixMatch = cleaned.match(/^([ABCDabcd])区?\s*(.+)$/);
         const suffixMatch = cleaned.match(/^(.+?)\s*([ABCDabcd])区?$/);
@@ -141,7 +159,7 @@ function parseSmartRequestInput(rawText, existingCount = 0) {
         if (!cleaned) return;
 
         const order = existingCount + parsed.length + 1;
-        const isOnline = order >= 3; // 第 3 首起默认网选
+        const isOnline = order >= 3;
 
         parsed.push({
             song: cleaned,
@@ -155,15 +173,12 @@ function parseSmartRequestInput(rawText, existingCount = 0) {
     return parsed;
 }
 
-// 统计历史场次中最常点的 Top 10 歌曲
 function getRecentTopRequestedSongs() {
     const freq = {};
     Object.values(state.showRequests || {}).forEach(list => {
         if (!Array.isArray(list)) return;
         list.forEach(item => {
-            if (item.song) {
-                freq[item.song] = (freq[item.song] || 0) + 1;
-            }
+            if (item.song) freq[item.song] = (freq[item.song] || 0) + 1;
         });
     });
 
@@ -173,9 +188,7 @@ function getRecentTopRequestedSongs() {
 
     const fallbackSeeds = ['女鞋', '绅士', '意外', '方圆几里', '迟迟', '洛城', '野心', '渡', '其实', '认真的雪'];
     fallbackSeeds.forEach(name => {
-        if (!sorted.includes(name) && sorted.length < 10) {
-            sorted.push(name);
-        }
+        if (!sorted.includes(name) && sorted.length < 10) sorted.push(name);
     });
 
     return sorted.slice(0, 10);
@@ -198,7 +211,8 @@ function getAllDrawableCombos(scopeShows = null) {
                     song,
                     comboKey: makeComboKey(show.id, song),
                     meta,
-                    reqInfo: getShowRequestInfo(show.id, song)
+                    reqInfo: getShowRequestInfo(show.id, song),
+                    isSpecial: isShowSpecialSong(show.id, song)
                 });
             }
         });
@@ -209,9 +223,7 @@ function getAllDrawableCombos(scopeShows = null) {
 function getActiveScopeShows() {
     if (state.useAllShowsPool) return state.shows;
     const validIds = (state.focusShowIds || []).filter(id => state.shows.some(s => s.id === id));
-    if (validIds.length > 0) {
-        return state.shows.filter(s => validIds.includes(s.id));
-    }
+    if (validIds.length > 0) return state.shows.filter(s => validIds.includes(s.id));
     return state.shows;
 }
 

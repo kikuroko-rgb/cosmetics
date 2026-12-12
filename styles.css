@@ -15,11 +15,48 @@ html, body {
     background: #CBD5CF;
     border-radius: 9999px;
 }
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
 .modal-pop {
-    animation: popLock 0.26s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    animation: popLock 0.24s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 @keyframes popLock {
     0% { transform: scale(0.95); opacity: 0.6; }
     65% { transform: scale(1.015); opacity: 1; }
     100% { transform: scale(1); opacity: 1; }
+}
+.quick-picks-two-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+    max-height: 60px;
+    overflow: hidden;
+}
+/* 宽屏下抽屉贴紧居中主工作台左缘滑出，窄屏贴屏幕左边滑出 */
+.workspace-aligned-drawer {
+    left: 0;
+}
+@media (min-width: 768px) {
+    .workspace-aligned-drawer {
+        left: max(0px, calc(50vw - 24rem));
+    }
+}
+
+/* 曲目明细双竖列网格（窄屏单列，宽屏左右双竖列） */
+.setlist-two-col-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+}
+@media (min-width: 640px) {
+    .setlist-two-col-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 8px;
+    }
 }

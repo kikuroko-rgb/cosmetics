@@ -63,24 +63,90 @@
     <!-- 全局轻量 Toast 提示容器 -->
     <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-md"></div>
 
+    <!-- 左侧滑出抽屉菜单（由右上角按钮呼出，含隐藏的「曲库同步」面板入口） -->
+    <div id="left-drawer-backdrop" onclick="closeLeftSlideDrawer()" class="hidden fixed inset-0 z-50 bg-sage-ink/40 backdrop-blur-xs transition-opacity"></div>
+    <aside id="left-slide-drawer" class="workspace-aligned-drawer fixed top-0 bottom-0 z-50 w-72 max-w-[82vw] bg-white border-r border-sage-border shadow-2xl -translate-x-full opacity-0 pointer-events-none transition-all duration-250 ease-out flex flex-col justify-between p-4">
+        <div class="flex flex-col gap-4">
+            <div class="flex items-center justify-between pb-3 border-b border-sage-border">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-forest text-white flex items-center justify-center">
+                        <i data-lucide="calendar-check-2" class="w-4 h-4 text-[#FDE7D9]"></i>
+                    </div>
+                    <div>
+                        <div class="font-extrabold text-sm text-sage-ink">CueBeat 导航菜单</div>
+                        <div class="text-[10px] text-sage-muted">模块化排期与曲库管理</div>
+                    </div>
+                </div>
+                <button onclick="closeLeftSlideDrawer()" class="p-1.5 rounded-full hover:bg-sage-tint text-sage-muted">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <button onclick="openHiddenLibraryFromDrawer('excluded')" class="w-full px-3.5 py-2.5 rounded-xl bg-forest-mist/80 hover:bg-forest hover:text-white text-forest font-extrabold text-xs flex items-center justify-between transition cursor-pointer">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="folder-sync" class="w-4 h-4"></i>
+                        <span>曲库同步与 GitHub 云端</span>
+                    </span>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+
+                <button onclick="openHiddenLibraryFromDrawer('base')" class="w-full px-3.5 py-2.5 rounded-xl bg-sage-tint/80 hover:bg-forest hover:text-white text-sage-ink font-bold text-xs flex items-center justify-between transition cursor-pointer">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="list-ordered" class="w-4 h-4"></i>
+                        <span>默认基准歌单管理</span>
+                    </span>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+
+                <button onclick="openHiddenLibraryFromDrawer('shows')" class="w-full px-3.5 py-2.5 rounded-xl bg-sage-tint/80 hover:bg-forest hover:text-white text-sage-ink font-bold text-xs flex items-center justify-between transition cursor-pointer">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="map-pin" class="w-4 h-4"></i>
+                        <span>巡演场次列表管理</span>
+                    </span>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+
+                <button onclick="openHiddenLibraryFromDrawer('rules')" class="w-full px-3.5 py-2.5 rounded-xl bg-sage-tint/80 hover:bg-forest hover:text-white text-sage-ink font-bold text-xs flex items-center justify-between transition cursor-pointer">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="git-branch" class="w-4 h-4"></i>
+                        <span>批量换歌规则推演</span>
+                    </span>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="pt-3 border-t border-sage-border flex flex-col gap-2">
+            <div class="text-[11px] text-sage-muted flex items-center justify-between">
+                <span>私有仓库</span>
+                <span class="font-mono font-bold text-forest">kikuroko-rgb/gedanfabu</span>
+            </div>
+            <button onclick="closeLeftSlideDrawer(); pullDataFromGitHub(false);" class="w-full py-2 rounded-xl bg-coral hover:bg-coral-hover text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>立即拉取云端最新数据</span>
+            </button>
+        </div>
+    </aside>
+
     <!-- 顶部紧凑状态栏 -->
     <header class="sticky top-0 z-30 bg-[#F6F8F7]/92 backdrop-blur-md border-b border-sage-border/80 shrink-0">
         <div class="max-w-3xl mx-auto px-3.5 sm:px-6 py-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-forest text-white flex items-center justify-center shadow-2xs shrink-0">
-                    <i data-lucide="calendar-check-2" class="w-4 h-4 text-[#FDE7D9]"></i>
-                </div>
+                <button onclick="openLeftSlideDrawer()" title="打开导航菜单（含曲库同步）" class="w-8 h-8 rounded-xl bg-forest hover:bg-forest-light text-white flex items-center justify-center shadow-2xs shrink-0 transition cursor-pointer">
+                    <i data-lucide="menu" class="w-4 h-4 text-[#FDE7D9]"></i>
+                </button>
                 <div class="min-w-0">
                     <h1 class="font-extrabold text-sm sm:text-base tracking-tight text-sage-ink leading-tight truncate">
                         CueBeat <span class="text-forest">Scheduler</span>
                     </h1>
-                    <p class="text-[10px] text-sage-muted truncate">排期主导 · 智能点歌 · 云端同步</p>
+                    <p class="text-[10px] text-sage-muted truncate">排期主导 · 分组歌单 · 云端同步</p>
                 </div>
             </div>
 
-            <!-- 右侧：GitHub 同步状态胶囊 + 可抽池统计 -->
+            <!-- 右侧：云端胶囊 + 可抽池统计 + 右上角菜单按钮（唤出左侧滑出抽屉） -->
             <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="handleQuickSyncClick()" id="header-sync-badge" title="点击同步或配置 GitHub 私有仓库" class="px-2.5 py-1 rounded-full bg-white hover:bg-forest-mist border border-sage-border shadow-2xs flex items-center gap-1 text-[11px] font-bold text-sage-muted transition cursor-pointer">
+                <button onclick="handleQuickSyncClick()" id="header-sync-badge" title="点击同步或打开曲库同步面板" class="px-2.5 py-1 rounded-full bg-white hover:bg-forest-mist border border-sage-border shadow-2xs flex items-center gap-1 text-[11px] font-bold text-sage-muted transition cursor-pointer">
                     <i id="header-sync-icon" data-lucide="cloud-off" class="w-3.5 h-3.5 text-sage-muted"></i>
                     <span id="header-sync-text" class="hidden sm:inline">未连云端</span>
                 </button>
@@ -88,7 +154,6 @@
                 <div class="px-2.5 py-1 rounded-full bg-white border border-sage-border shadow-2xs flex items-center gap-2 text-[11px] font-semibold text-sage-ink">
                     <span class="flex items-center gap-1" title="已发整曲或素材不足已移出">
                         <span class="w-1.5 h-1.5 rounded-full bg-emeraldok"></span>
-                        <span class="hidden sm:inline">已完结</span>
                         <strong id="top-done-count" class="font-mono text-forest font-bold">0</strong>
                     </span>
                     <span class="text-sage-border">|</span>
@@ -97,6 +162,8 @@
                         <span>可抽 <strong id="top-avail-count" class="font-mono text-coral font-bold">0</strong></span>
                     </span>
                 </div>
+
+
             </div>
         </div>
     </header>
@@ -166,7 +233,6 @@
                     </div>
                     <div id="focus-shows-chips-grid" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-0.5"></div>
 
-                    <!-- 收拢在此的低频全巡演池开关 -->
                     <div class="pt-2 mt-0.5 border-t border-sage-border/80 flex items-center justify-between gap-2">
                         <span class="text-[11px] font-semibold text-sage-muted">不限场次 · 临时从全巡演池混抽（低频）</span>
                         <label class="relative inline-flex items-center cursor-pointer shrink-0">
@@ -320,7 +386,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-xs sm:text-sm font-extrabold text-sage-ink">2. 本场自由速记随手写</h3>
-                        <p class="text-[11px] text-sage-muted">记录 Talk 梗、服装造型、舞台氛围、调色思路等</p>
+                        <p class="text-[11px] text-sage-muted">记录 Talk 梗、服装造型、舞台氛围、调色思路等（与场次歌单页日记同步）</p>
                     </div>
                     <button onclick="saveShowFreeformNote()" class="px-3.5 py-1.5 rounded-full bg-forest hover:bg-forest-light active:scale-95 text-white text-xs font-bold flex items-center gap-1 transition">
                         <i data-lucide="save" class="w-3.5 h-3.5"></i>
@@ -333,111 +399,71 @@
         </section>
 
         <!-- =========================================================
-             视图 3：场次歌单（智能点歌快填 + 最近常点 Top 10 + 四态管理）
+             视图 3：场次歌单（顶部紧凑 Summary 亮点日记 + 弹窗录点歌/限定 + 3分组置顶单行明细）
         ========================================================== -->
-        <section id="view-setlist" class="tab-view hidden flex-1 flex flex-col gap-3">
-            <!-- 顶部场次选择器与完成度统计 -->
-            <div class="bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-2.5 shrink-0">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-extrabold text-forest flex items-center gap-1.5">
-                        <i data-lucide="list-music" class="w-4 h-4"></i>
-                        场次歌单与点歌录入
-                    </span>
-                    <div id="setlist-source-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-forest-mist text-forest">
-                        规则自动推演
-                    </div>
-                </div>
-
+        <section id="view-setlist" class="tab-view hidden flex-1 flex flex-col gap-2.5">
+            <!-- 顶部紧凑「本场 Summary & 亮点日记」主控卡 -->
+            <div class="bg-white rounded-2xl p-3 border border-sage-border shadow-soft flex flex-col gap-2 shrink-0">
+                <!-- 第一行：场次切换 + 录入点歌/限定弹窗按钮 -->
                 <div class="flex items-center gap-1.5">
-                    <button onclick="stepSelectedShow(-1)" class="w-9 h-9 rounded-xl bg-sage-tint hover:bg-[#E1E8E4] text-sage-ink flex items-center justify-center shrink-0 transition">
+                    <button onclick="stepSelectedShow(-1)" class="w-8 h-8 rounded-xl bg-sage-tint hover:bg-[#E1E8E4] text-sage-ink flex items-center justify-center shrink-0 transition">
                         <i data-lucide="chevron-left" class="w-4 h-4"></i>
                     </button>
-                    <div class="flex-1 bg-sage-tint rounded-xl px-3 py-2">
+                    <div class="flex-1 bg-sage-tint rounded-xl px-2.5 py-1.5">
                         <select id="setlist-show-select" onchange="handleSetlistShowChange()" class="w-full bg-transparent text-xs sm:text-sm font-extrabold text-sage-ink focus:outline-none cursor-pointer"></select>
                     </div>
-                    <button onclick="stepSelectedShow(1)" class="w-9 h-9 rounded-xl bg-sage-tint hover:bg-[#E1E8E4] text-sage-ink flex items-center justify-center shrink-0 transition">
+                    <button onclick="stepSelectedShow(1)" class="w-8 h-8 rounded-xl bg-sage-tint hover:bg-[#E1E8E4] text-sage-ink flex items-center justify-center shrink-0 transition">
                         <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- 紧凑弹窗录入按钮 -->
+                    <button onclick="openSmartEntryModal('request')" class="px-3 h-8 rounded-xl bg-coral hover:bg-coral-hover active:scale-95 text-white text-xs font-extrabold shadow-coral flex items-center gap-1 shrink-0 transition cursor-pointer">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>录点歌/限定</span>
                     </button>
                 </div>
 
-                <!-- 智能点歌快填模块 -->
-                <div class="bg-coral-soft/60 border border-coral/25 rounded-xl p-3 flex flex-col gap-2">
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <span class="text-xs font-extrabold text-sage-ink flex items-center gap-1">
-                            <i data-lucide="mic-2" class="w-3.5 h-3.5 text-coral"></i>
-                            <span>本场点歌快填（顺序 · 方位 · 第3首起默认网选 · 括号提亮点）</span>
-                        </span>
-                        <label class="inline-flex items-center gap-1 text-[11px] font-bold text-coral cursor-pointer select-none">
-                            <input type="checkbox" id="quick-req-priority-check" checked class="w-3.5 h-3.5 accent-coral">
-                            <span>默认带入优先标记</span>
-                        </label>
-                    </div>
-
-                    <div class="flex items-center gap-1.5">
-                        <input type="text" id="setlist-quick-request-input" onkeydown="if(event.key==='Enter') submitSmartRequests()" placeholder="例：a女鞋(+意外) b绅士 意外（清唱副歌）" class="flex-1 bg-white border border-sage-border rounded-full px-3.5 py-2 text-xs text-sage-ink placeholder-sage-muted/70 focus:outline-none focus:ring-2 focus:ring-coral/35">
-                        <button onclick="submitSmartRequests()" class="px-4 py-2 rounded-full bg-coral hover:bg-coral-hover active:scale-95 text-white text-xs font-extrabold shrink-0 shadow-coral transition">
-                            录入点歌
-                        </button>
-                    </div>
-
-                    <!-- 最近常点 Top 10 快捷点选条 -->
-                    <div class="flex flex-col gap-1">
-                        <span class="text-[10px] font-bold text-sage-muted">最近常点 Top 10（点击按当前顺位追加）：</span>
-                        <div id="recent-top-requests-bar" class="flex flex-wrap gap-1"></div>
-                    </div>
-                </div>
-
-                <!-- 本场四态完成度统计与分段进度条 -->
-                <div class="bg-sage-tint/80 rounded-xl px-3 py-2 flex flex-col gap-1.5">
+                <!-- 第二行：本场小计 Summary（总首数 / 整曲 / 片段 / 不足 / 剩可抽 + 细进度条） -->
+                <div class="bg-sage-tint/80 rounded-xl px-3 py-1.5 flex flex-col gap-1">
                     <div id="setlist-stats-text" class="flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-sage-ink">
                         <span>共 0 首</span>
                     </div>
-                    <div class="w-full h-2 rounded-full bg-white overflow-hidden flex">
+                    <div class="w-full h-1.5 rounded-full bg-white overflow-hidden flex">
                         <div id="prog-bar-full" class="bg-emeraldok h-full transition-all duration-300" style="width: 0%"></div>
                         <div id="prog-bar-clip" class="bg-sky-500 h-full transition-all duration-300" style="width: 0%"></div>
                         <div id="prog-bar-insuff" class="bg-rose-400 h-full transition-all duration-300" style="width: 0%"></div>
                     </div>
                 </div>
 
-                <!-- 同步展示「当日记录」中的自由速记卡片 -->
-                <div id="setlist-freeform-note-banner" class="hidden rounded-xl bg-forest-mist/70 border border-forest/20 px-3 py-2 flex items-start justify-between gap-2">
-                    <div class="flex items-start gap-2 min-w-0">
-                        <i data-lucide="notebook-pen" class="w-3.5 h-3.5 text-forest shrink-0 mt-0.5"></i>
-                        <p id="setlist-freeform-note-text" class="text-xs text-sage-ink whitespace-pre-line break-words"></p>
+                <!-- 第三行：原位「本场亮点日记」（紧凑 2 行随手记，自动保存并与「当日记录」同步） -->
+                <div class="bg-forest-mist/55 border border-forest/15 rounded-xl px-2.5 py-2 flex flex-col gap-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-extrabold text-forest flex items-center gap-1">
+                            <i data-lucide="notebook-pen" class="w-3 h-3 text-coral"></i>
+                            <span>本场亮点日记 / 散场随笔</span>
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <span id="setlist-diary-saved-hint" class="text-[10px] text-sage-muted">自动同步当日记录</span>
+                            <button id="setlist-reset-override-btn" onclick="resetCurrentShowOverride()" class="hidden text-[10px] font-bold text-coral hover:underline cursor-pointer">
+                                重置本场点歌/微调
+                            </button>
+                        </div>
                     </div>
-                    <button onclick="jumpToNotesForCurrentShow()" class="px-2 py-0.5 rounded-full bg-white text-forest text-[10px] font-bold shrink-0 shadow-2xs hover:bg-forest hover:text-white transition">
-                        编辑
-                    </button>
-                </div>
-
-                <!-- 本场常规单首加唱 -->
-                <div class="flex items-center gap-1.5">
-                    <input type="text" id="setlist-add-song-input" onkeydown="if(event.key==='Enter') addSongToCurrentShow()" placeholder="追加常规非点歌曲目（如：安可加唱）..." class="flex-1 bg-sage-tint rounded-full px-3.5 py-1.5 text-xs text-sage-ink placeholder-sage-muted/70 focus:outline-none focus:ring-2 focus:ring-forest/30">
-                    <button onclick="addSongToCurrentShow()" class="px-3.5 py-1.5 rounded-full bg-forest hover:bg-forest-light text-white text-xs font-bold flex items-center gap-1 shrink-0 transition">
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                        <span>常规加歌</span>
-                    </button>
-                </div>
-
-                <div id="setlist-override-bar" class="hidden flex items-center justify-between bg-coral-soft/80 border border-coral/25 rounded-xl px-3 py-1.5 text-[11px]">
-                    <span class="text-sage-ink font-medium">本场已保存专属微调（含点歌/加减曲）</span>
-                    <button onclick="resetCurrentShowOverride()" class="px-2 py-0.5 rounded-full bg-white text-coral font-bold shadow-2xs hover:bg-coral hover:text-white transition">
-                        恢复默认规则
-                    </button>
+                    <textarea id="setlist-diary-textarea" rows="2" oninput="autoSaveSetlistDiaryDebounced()" placeholder="随手记下这场整体亮点、服装造型、灯光状态或剪辑灵感..." class="w-full bg-white/90 border border-sage-border/80 rounded-lg px-2.5 py-1.5 text-xs text-sage-ink placeholder-sage-muted/65 focus:outline-none focus:ring-1 focus:ring-forest/40 leading-relaxed resize-none"></textarea>
                 </div>
             </div>
 
-            <!-- 紧凑单行歌单列表 -->
-            <div class="flex-1 bg-white rounded-2xl p-3 sm:p-4 border border-sage-border shadow-soft flex flex-col gap-2">
+            <!-- 3 分组置顶单行曲目明细（1.单场限定 -> 2.点歌 -> 3.常规歌单，严格一歌一行） -->
+            <div class="flex-1 bg-white rounded-2xl p-3 sm:p-3.5 border border-sage-border shadow-soft flex flex-col gap-2">
                 <div class="flex items-center justify-between pb-1.5 border-b border-sage-border">
-                    <span class="text-[11px] font-extrabold text-sage-muted">曲目明细（点歌条目可切换方位/网选/连点备注 · 切「整曲/不足」移出抽签池）</span>
+                    <span class="text-[11px] font-extrabold text-sage-muted">曲目明细（按优先级分组 · 严格一歌一行 · 点方位/网选可切换）</span>
                 </div>
                 <div id="setlist-songs-list" class="flex flex-col gap-1"></div>
             </div>
         </section>
 
         <!-- =========================================================
-             视图 4：排期与每日发布时间轴 / 月历视图 (Tab: calendar)
+             视图 4：发布日历（每日发布时间轴 / 月历歌名视图） (Tab: calendar)
         ========================================================== -->
         <section id="view-calendar" class="tab-view hidden flex-1 flex flex-col gap-3">
             <div class="bg-white rounded-2xl p-1.5 border border-sage-border shadow-soft flex items-center justify-between gap-2 shrink-0">
@@ -542,7 +568,7 @@
         </section>
 
         <!-- =========================================================
-             视图 5：曲库、换歌规则与 GitHub 实时同步 (Tab: library)
+             隐藏视图 5：曲库、换歌规则与 GitHub 实时同步（由右上角左侧滑出抽屉呼出）
         ========================================================== -->
         <section id="view-library" class="tab-view hidden flex-1 flex flex-col gap-3">
             <div class="bg-white rounded-2xl p-1 border border-sage-border shadow-soft grid grid-cols-4 gap-1 shrink-0">
@@ -763,32 +789,80 @@
     </main>
 
     <!-- =========================================================
-         底部固定 5 标签深森林绿导航栏
+         底部精简 4 标签深森林绿导航栏（「曲库同步」已移入右上角呼出的左侧抽屉）
     ========================================================== -->
-    <nav class="fixed bottom-2 left-1/2 -translate-x-1/2 z-40 w-[96%] max-w-xl">
-        <div class="bg-forest rounded-2xl px-1.5 py-1.5 shadow-dock grid grid-cols-5 gap-0.5">
+    <nav class="fixed bottom-2 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-lg">
+        <div class="bg-forest rounded-2xl px-1.5 py-1.5 shadow-dock grid grid-cols-4 gap-1">
             <button onclick="switchMainTab('schedule')" data-maintab="schedule" class="main-nav-btn py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-white bg-white/15 transition">
                 <i data-lucide="kanban" class="w-4 h-4"></i>
-                <span class="text-[10px] sm:text-[11px] font-bold tracking-tight">排期工作台</span>
+                <span class="text-[11px] font-bold tracking-tight">排期工作台</span>
             </button>
             <button onclick="switchMainTab('notes')" data-maintab="notes" class="main-nav-btn py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-white/65 hover:text-white transition">
                 <i data-lucide="notebook-pen" class="w-4 h-4"></i>
-                <span class="text-[10px] sm:text-[11px] font-semibold tracking-tight">当日记录</span>
+                <span class="text-[11px] font-semibold tracking-tight">当日记录</span>
             </button>
             <button onclick="switchMainTab('setlist')" data-maintab="setlist" class="main-nav-btn py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-white/65 hover:text-white transition">
                 <i data-lucide="list-music" class="w-4 h-4"></i>
-                <span class="text-[10px] sm:text-[11px] font-semibold tracking-tight">场次歌单</span>
+                <span class="text-[11px] font-semibold tracking-tight">场次歌单</span>
             </button>
             <button onclick="switchMainTab('calendar')" data-maintab="calendar" class="main-nav-btn py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-white/65 hover:text-white transition">
                 <i data-lucide="calendar-days" class="w-4 h-4"></i>
-                <span class="text-[10px] sm:text-[11px] font-semibold tracking-tight">发布日历</span>
-            </button>
-            <button onclick="switchMainTab('library')" data-maintab="library" class="main-nav-btn py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-white/65 hover:text-white transition">
-                <i data-lucide="folder-kanban" class="w-4 h-4"></i>
-                <span class="text-[10px] sm:text-[11px] font-semibold tracking-tight">曲库同步</span>
+                <span class="text-[11px] font-semibold tracking-tight">发布日历</span>
             </button>
         </div>
     </nav>
+
+    <!-- =========================================================
+         弹出框：录入点歌 / 单场限定（含单行横向滑动最近常点 Top 10）
+    ========================================================== -->
+    <div id="smart-entry-modal" class="hidden fixed inset-0 z-50 bg-sage-ink/45 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="modal-pop bg-white rounded-3xl border border-sage-border max-w-md w-full p-4 sm:p-5 shadow-2xl flex flex-col gap-3.5">
+            <div class="flex items-center justify-between pb-2 border-b border-sage-border">
+                <div class="flex items-center gap-1.5">
+                    <i data-lucide="mic-2" class="w-4 h-4 text-coral"></i>
+                    <h3 class="text-sm font-extrabold text-sage-ink">录入本场限定 / 点歌</h3>
+                </div>
+                <button onclick="closeSmartEntryModal()" class="p-1.5 rounded-full hover:bg-sage-tint text-sage-muted">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- 录入归属分组切换：点歌（第二优先） vs 单场限定（最优先置顶） -->
+            <div class="grid grid-cols-2 gap-1.5 bg-sage-tint p-1 rounded-xl">
+                <button type="button" onclick="setSmartEntryCategory('request')" id="entry-cat-request-btn" class="py-1.5 px-2.5 rounded-lg text-xs font-extrabold bg-coral text-white shadow-2xs transition">
+                    点歌（第二优先 · 自动编号）
+                </button>
+                <button type="button" onclick="setSmartEntryCategory('special')" id="entry-cat-special-btn" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-sage-muted hover:text-sage-ink transition">
+                    单场限定（最优先置顶）
+                </button>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <p id="smart-entry-hint-text" class="text-[11px] text-sage-muted leading-relaxed">
+                    支持空格或逗号分隔多个，例：<code class="bg-sage-tint px-1 rounded text-sage-ink">a女鞋(+意外) b绅士 意外（清唱副歌）</code>（第3首起默认网选，括号内容自动提入备注）
+                </p>
+                <input type="text" id="setlist-quick-request-input" onkeydown="if(event.key==='Enter') submitSmartEntryFromModal()" placeholder="输入曲目序列，回车或点下方确认..." class="w-full bg-sage-tint border border-sage-border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-sage-ink placeholder-sage-muted/70 focus:outline-none focus:ring-2 focus:ring-coral/35">
+            </div>
+
+            <!-- 快捷曲目：固定 2 行填满，溢出不显示 -->
+            <div class="flex flex-col gap-1.5">
+                <span class="text-[10px] font-bold text-sage-muted">快捷选歌（2 行填满 · 点击追加到上方）：</span>
+                <div id="recent-top-requests-bar" class="quick-picks-two-row"></div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-sage-border/80">
+                <label class="inline-flex items-center gap-1.5 text-xs font-bold text-coral cursor-pointer select-none">
+                    <input type="checkbox" id="quick-req-priority-check" checked class="w-3.5 h-3.5 accent-coral">
+                    <span>默认带入优先抽签标记</span>
+                </label>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeSmartEntryModal()" class="px-3 py-2 rounded-xl bg-sage-tint text-xs font-bold text-sage-muted">取消</button>
+                    <button type="button" onclick="submitSmartEntryFromModal()" class="px-4 py-2 rounded-xl bg-coral hover:bg-coral-hover text-white text-xs font-extrabold shadow-coral transition">确认加入</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- =========================================================
          抽中排期确认弹窗（统一前置 场次 - 《歌名》 + 防误触两行按钮 + 柔和配色）
@@ -813,7 +887,6 @@
                 </h3>
                 <p id="modal-slot-sub-meta" class="text-xs font-bold text-forest mt-1.5"></p>
 
-                <!-- 关联散场现场亮点 / 点歌备注 -->
                 <div id="modal-highlight-box" class="hidden w-full mt-3 text-left rounded-xl bg-amberwarm-soft/90 border border-amberwarm/40 p-3 flex items-start gap-2">
                     <span class="w-6 h-6 rounded-lg bg-amberwarm text-white flex items-center justify-center shrink-0 mt-0.5">
                         <i data-lucide="flame" class="w-3.5 h-3.5"></i>
@@ -841,7 +914,7 @@
                 </button>
             </div>
 
-            <!-- 低频排除与状态处理区（柔和薄荷淡底，去掉深绿重强调） -->
+            <!-- 低频排除与状态处理区（柔和薄荷淡底） -->
             <div class="pt-3 border-t border-sage-border/80 flex flex-col gap-2">
                 <span class="text-[10px] font-bold text-sage-muted text-center">若本首暂不排入，可直接处理状态并重抽：</span>
                 <div class="grid grid-cols-3 gap-1.5">
@@ -891,7 +964,7 @@
 
             <div class="relative shrink-0">
                 <i data-lucide="search" class="w-4 h-4 text-sage-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input type="text" id="backfill-modal-search-input" oninput="renderBackfillModalResults()" placeholder="输入歌名、点歌或城市关键字秒搜..." class="w-full bg-sage-tint border border-sage-border rounded-full pl-9 pr-4 py-2 text-xs sm:text-sm text-sage-ink placeholder-sage-muted/70 focus:outline-none focus:ring-2 focus:ring-forest/30">
+                <input type="text" id="backfill-modal-search-input" oninput="renderBackfillModalResults()" placeholder="输入歌名、点歌、限定或城市秒搜..." class="w-full bg-sage-tint border border-sage-border rounded-full pl-9 pr-4 py-2 text-xs sm:text-sm text-sage-ink placeholder-sage-muted/70 focus:outline-none focus:ring-2 focus:ring-forest/30">
             </div>
 
             <div id="backfill-modal-results-list" class="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-0.5"></div>
