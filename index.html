@@ -1,2870 +1,920 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
-  <meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>化妆品与药品临期管家</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #F4F4F6;
-      --surface: #FFFFFF;
-      --surface-subtle: #F9FAFB;
-      --border-subtle: rgba(0, 0, 0, 0.06);
-      --border-strong: rgba(0, 0, 0, 0.12);
-      --text-main: #0F172A;
-      --text-muted: #64748B;
-      --text-tertiary: #94A3B8;
-      --accent: #E11D48;
-      --accent-soft: rgba(225, 29, 72, 0.08);
-      --danger: #DC2626;
-      --danger-bg: #FEF2F2;
-      --warning: #D97706;
-      --warning-bg: #FFFBEB;
-      --success: #059669;
-      --success-bg: #ECFDF5;
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 16px;
-      --radius-xl: 22px;
-      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-      --shadow-sheet: 0 -10px 32px rgba(15, 23, 42, 0.16);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      background-color: var(--bg);
-      color: var(--text-main);
-      padding-bottom: calc(90px + env(safe-area-inset-bottom));
-      min-height: 100vh;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(244, 244, 246, 0.94);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-bottom: 1px solid var(--border-subtle);
-      padding: max(env(safe-area-inset-top), 10px) 16px 8px;
-    }
-
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      position: relative;
-    }
-
-    .app-title-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .title-menu-trigger {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      color: var(--text-main);
-      padding: 2px 4px;
-      border-radius: var(--radius-sm);
-    }
-
-    .title-menu-trigger h1 {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-    }
-
-    .badge-sync {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 9999px;
-      background: rgba(100, 116, 139, 0.12);
-      color: var(--text-muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      transition: all 0.2s ease;
-    }
-
-    .badge-sync.online {
-      background: var(--success-bg);
-      color: var(--success);
-      box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.2);
-    }
-
-    .title-dropdown-menu {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      margin-top: 6px;
-      background: rgba(255, 255, 255, 0.98);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-      padding: 6px;
-      min-width: 220px;
-      z-index: 100;
-      display: none;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .title-dropdown-menu.show { display: flex; }
-
-    .dropdown-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 12px;
-      border-radius: var(--radius-sm);
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-main);
-      background: transparent;
-      border: none;
-      text-align: left;
-      cursor: pointer;
-      width: 100%;
-    }
-
-    .dropdown-item:active { background: var(--surface-subtle); }
-    .dropdown-divider { height: 1px; background: var(--border-subtle); margin: 4px 6px; }
-
-    .search-filter-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .search-wrapper { position: relative; flex: 1; }
-    .search-wrapper input {
-      width: 100%;
-      height: 38px;
-      background: var(--surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 0 12px 0 34px;
-      font-size: 13.5px;
-      color: var(--text-main);
-      outline: none;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .search-wrapper input:focus {
-      border-color: var(--text-main);
-      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.05);
-    }
-
-    .search-icon {
-      position: absolute;
-      left: 11px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-size: 14px;
-      color: var(--text-tertiary);
-      pointer-events: none;
-    }
-
-    .btn-action-tool {
-      height: 38px;
-      padding: 0 10px;
-      background: var(--surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-      box-shadow: var(--shadow-sm);
-      white-space: nowrap;
-    }
-
-    .status-segment-scroll {
-      display: flex;
-      gap: 6px;
-      padding: 8px 0 4px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .status-segment-scroll::-webkit-scrollbar { display: none; }
-
-    .segment-tab {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 5px 12px;
-      border-radius: 9999px;
-      background: var(--surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-      cursor: pointer;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .segment-tab.active {
-      background: var(--text-main);
-      color: #FFF;
-      border-color: var(--text-main);
-    }
-
-    .badge-count {
-      background: rgba(0, 0, 0, 0.08);
-      font-size: 10.5px;
-      padding: 1px 5px;
-      border-radius: 9999px;
-      font-family: var(--font-mono);
-    }
-    .segment-tab.active .badge-count {
-      background: rgba(255, 255, 255, 0.25);
-      color: #FFF;
-    }
-
-    .cat-scroller-wrap {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding: 4px 0 2px;
-      scrollbar-width: none;
-    }
-    .cat-scroller-wrap::-webkit-scrollbar { display: none; }
-
-    .cat-pill {
-      flex: 0 0 auto;
-      padding: 4px 10px;
-      background: transparent;
-      border-radius: 9999px;
-      border: 1px solid transparent;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-
-    .cat-pill.active {
-      background: var(--surface);
-      border-color: var(--border-subtle);
-      color: var(--text-main);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .container {
-      max-width: 840px;
-      margin: 0 auto;
-      padding: 12px 16px;
-    }
-
-    .tab-page { display: none; }
-    .tab-page.active { display: block; }
-
-    .list-mode { display: flex; flex-direction: column; gap: 10px; }
-
-    .item-card {
-      background: var(--surface);
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border-subtle);
-      padding: 12px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      position: relative;
-      cursor: pointer;
-      box-shadow: var(--shadow-sm);
-      user-select: none;
-      -webkit-user-select: none;
-      transition: transform 0.12s ease;
-    }
-
-    .item-card:active { transform: scale(0.985); }
-    .item-card.selected {
-      border-color: var(--accent);
-      background: #FFFBFB;
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-
-    .card-thumb {
-      width: 58px;
-      height: 58px;
-      border-radius: var(--radius-md);
-      background: var(--surface-subtle);
-      border: 1px solid var(--border-subtle);
-      flex-shrink: 0;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-
-    .card-thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .card-thumb .fallback-icon { font-size: 24px; }
-
-    .card-main {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .item-name {
-      font-size: 14.5px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: var(--text-main);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .tags-container { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .tag-meta {
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 6px;
-      white-space: nowrap;
-    }
-
-    .tag-cat { background: rgba(15, 23, 42, 0.05); color: #334155; }
-    .tag-inuse { background: #F0F9FF; color: #0284C7; }
-    .tag-unopened { background: #F8FAFC; color: #64748B; border: 1px solid rgba(0,0,0,0.04); }
-    .tag-empty { background: #F1F5F9; color: #94A3B8; }
-    .tag-sample { background: #FDF2F8; color: #BE185D; border: 1px solid #FCE7F3; }
-    .tag-price { background: #ECFDF5; color: #059669; font-family: var(--font-mono); }
-    .tag-qty { background: #FEF2F2; color: #DC2626; font-family: var(--font-mono); font-weight: 700; }
-    .tag-custom { background: #EEF2FF; color: #4F46E5; }
-    .tag-loc { background: #F1F5F9; color: #475569; }
-
-    .expiry-line {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-
-    .card-aside {
-      text-align: right;
-      flex-shrink: 0;
-      min-width: 76px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
-    .countdown-num {
-      font-family: var(--font-mono);
-      font-size: 17px;
-      font-weight: 800;
-      line-height: 1.1;
-    }
-
-    .countdown-unit { font-size: 10px; font-weight: 600; margin-left: 1px; }
-    .status-good { color: var(--text-main); }
-    .status-warning { color: var(--warning); }
-    .status-danger { color: var(--danger); }
-
-    .countdown-label {
-      font-size: 10px;
-      font-weight: 600;
-      margin-top: 3px;
-      padding: 2px 6px;
-      border-radius: 9999px;
-    }
-
-    .pill-warning { background: var(--warning-bg); color: var(--warning); }
-    .pill-danger { background: var(--danger-bg); color: var(--danger); }
-
-    .forecast-pill {
-      font-size: 10px;
-      font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: rgba(0,0,0,0.04);
-      color: var(--text-muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      margin-top: 2px;
-    }
-
-    .forecast-pill.alert { background: var(--danger-bg); color: var(--danger); font-weight: 700; }
-
-    .quick-unseal-btn {
-      background: #F1F5F9;
-      border: 1px solid var(--border-subtle);
-      border-radius: 6px;
-      font-size: 11px;
-      padding: 2px 6px;
-      cursor: pointer;
-      color: var(--text-main);
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      margin-top: 4px;
-    }
-
-    .grid-mode {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-      gap: 12px;
-    }
-
-    .grid-mode .item-card {
-      flex-direction: column;
-      padding: 0;
-      overflow: hidden;
-      align-items: stretch;
-    }
-
-    .grid-mode .card-thumb {
-      width: 100%;
-      height: 130px;
-      border-radius: 0;
-      border: none;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .grid-mode .card-main { padding: 10px; gap: 6px; }
-    .grid-mode .item-name {
-      white-space: normal;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      font-size: 13px;
-      line-height: 1.3;
-    }
-
-    .grid-mode .grid-bottom-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 4px;
-    }
-
-    .select-check-dot {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: 2px solid #CBD5E1;
-      background: #FFF;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 10;
-      font-size: 12px;
-      color: transparent;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .batch-mode .select-check-dot { display: flex; }
-    .item-card.selected .select-check-dot {
-      background: var(--text-main);
-      border-color: var(--text-main);
-      color: #FFF;
-    }
-
-    .batch-floating-panel {
-      position: fixed;
-      bottom: calc(76px + env(safe-area-inset-bottom));
-      left: 16px;
-      right: 16px;
-      max-width: 600px;
-      margin: 0 auto;
-      background: rgba(15, 23, 42, 0.96);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-radius: var(--radius-xl);
-      padding: 12px 16px;
-      color: #FFF;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
-      z-index: 70;
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      animation: floatUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    @keyframes floatUp {
-      from { transform: translateY(20px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-
-    .batch-floating-panel.show { display: flex; }
-
-    .batch-header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .batch-action-tabs {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .batch-action-tabs::-webkit-scrollbar { display: none; }
-
-    .batch-sub-tab {
-      background: rgba(255, 255, 255, 0.12);
-      border: none;
-      color: #E2E8F0;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 8px;
-      border-radius: 9999px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .batch-sub-tab.active { background: #FFF; color: #0F172A; }
-
-    .batch-action-bar { display: flex; gap: 8px; align-items: center; }
-    .batch-select, .batch-input {
-      flex: 1;
-      height: 34px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: var(--radius-sm);
-      color: #FFF;
-      padding: 0 10px;
-      font-size: 12px;
-      outline: none;
-    }
-
-    .batch-select option { background: #1E293B; color: #FFF; }
-    .batch-apply-btn {
-      background: #FFF;
-      color: #0F172A;
-      border: none;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 0 14px;
-      height: 34px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .batch-del-btn {
-      background: var(--danger);
-      color: #FFF;
-      border: none;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 9999px;
-      cursor: pointer;
-    }
-
-    .native-tabbar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: calc(64px + env(safe-area-inset-bottom));
-      padding-bottom: env(safe-area-inset-bottom);
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border-top: 1px solid var(--border-subtle);
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      z-index: 60;
-    }
-
-    .tab-btn {
-      flex: 1;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      color: var(--text-tertiary);
-      cursor: pointer;
-      border: none;
-      background: transparent;
-    }
-
-    .tab-btn.active { color: var(--text-main); }
-    .tab-btn .tab-icon { font-size: 19px; line-height: 1; }
-    .tab-btn .tab-title { font-size: 10.5px; font-weight: 600; }
-
-    .fab-cat {
-      position: fixed;
-      bottom: calc(76px + env(safe-area-inset-bottom));
-      right: 18px;
-      width: 50px;
-      height: 50px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #1E293B, #0F172A);
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.3);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 26px;
-      cursor: pointer;
-      z-index: 55;
-      user-select: none;
-      -webkit-user-select: none;
-      border: 2px solid rgba(255, 255, 255, 0.8);
-      touch-action: manipulation;
-    }
-    .fab-cat:active { transform: scale(0.92); }
-
-    /* 优化后的原生贴底抽屉 (Bottom Sheet) */
-    .sheet-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.5);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      z-index: 100;
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      will-change: opacity;
-    }
-
-    .sheet-card {
-      background: var(--surface);
-      width: 100%;
-      max-width: 540px;
-      border-radius: 24px 24px 0 0;
-      padding: 14px 18px calc(24px + env(safe-area-inset-bottom));
-      max-height: 85vh;
-      overflow-y: auto;
-      box-shadow: var(--shadow-sheet);
-      animation: sheetSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-      will-change: transform;
-    }
-
-    @keyframes sheetSlideUp {
-      from { transform: translateY(100%); }
-      to { transform: translateY(0); }
-    }
-
-    .sheet-handle {
-      width: 40px;
-      height: 4.5px;
-      border-radius: 9999px;
-      background: #CBD5E1;
-      margin: 0 auto 12px;
-    }
-
-    .sheet-header-title {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-
-    .sheet-header-title h2 { font-size: 17.5px; font-weight: 800; }
-    .sheet-close-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-muted);
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    .sheet-backdrop.modal-centered { align-items: center; padding: 20px; }
-    .sheet-backdrop.modal-centered .sheet-card {
-      border-radius: var(--radius-xl);
-      animation: popCenter 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-      max-height: 85vh;
-    }
-    .sheet-backdrop.modal-centered .sheet-handle { display: none; }
-
-    @keyframes popCenter {
-      from { transform: scale(0.95); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-
-    /* 优化后的商品详情图片预览容器 */
-    .camera-banner {
-      width: 100%;
-      height: 180px;
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border-subtle);
-      background: radial-gradient(circle at center, #FFFFFF 0%, #F1F5F9 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      color: var(--text-muted);
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      margin-bottom: 14px;
-      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.04);
-    }
-
-    .camera-banner img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      padding: 10px;
-      position: absolute;
-      top: 0;
-      left: 0;
-      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.08));
-    }
-
-    .retake-badge {
-      position: absolute;
-      right: 10px;
-      bottom: 10px;
-      background: rgba(15, 23, 42, 0.8);
-      backdrop-filter: blur(4px);
-      padding: 3px 8px;
-      border-radius: 8px;
-      font-size: 11px;
-      color: #fff;
-    }
-
-    .form-cell { margin-bottom: 11px; }
-    .form-cell label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-
-    .form-cell input, .form-cell select {
-      width: 100%;
-      padding: 9px 12px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      font-size: 13.5px;
-      color: var(--text-main);
-      outline: none;
-    }
-
-    .form-cell input:focus, .form-cell select:focus {
-      border-color: var(--text-main);
-      background: #FFF;
-    }
-
-    .btn-submit-main {
-      flex: 1;
-      padding: 12px;
-      border-radius: var(--radius-md);
-      background: var(--text-main);
-      color: #FFF;
-      font-size: 14px;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
-    }
-
-    .btn-secondary {
-      padding: 12px 18px;
-      border-radius: var(--radius-md);
-      background: var(--surface-subtle);
-      color: var(--text-main);
-      font-size: 14px;
-      font-weight: 600;
-      border: 1px solid var(--border-subtle);
-      cursor: pointer;
-    }
-
-    .calendar-container {
-      background: var(--surface);
-      border-radius: var(--radius-xl);
-      border: 1px solid var(--border-subtle);
-      padding: 16px;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 16px;
-    }
-
-    .cal-header-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-
-    .cal-title { font-size: 16px; font-weight: 800; }
-    .cal-nav-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border-subtle);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-
-    .cal-weekdays {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      text-align: center;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-tertiary);
-      margin-bottom: 8px;
-    }
-
-    .cal-grid-body {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
-      text-align: center;
-    }
-
-    .cal-day-item {
-      height: 48px;
-      border-radius: var(--radius-md);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      position: relative;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-main);
-    }
-
-    .cal-day-item.other-month { color: #CBD5E1; }
-    .cal-day-item.selected { background: var(--text-main) !important; color: #FFF !important; }
-    .cal-day-item.today:not(.selected) { background: var(--accent-soft); color: var(--accent); }
-
-    .cal-dots-group { display: flex; gap: 2px; margin-top: 3px; height: 5px; }
-    .cal-dot { width: 5px; height: 5px; border-radius: 50%; }
-
-    .filter-dashboard-card {
-      background: var(--surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-xl);
-      padding: 16px;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 16px;
-    }
-
-    .filter-section-title {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .tag-cloud-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-    .tag-cloud-pill {
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 9999px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-muted);
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .tag-cloud-pill.active {
-      background: var(--text-main);
-      color: #FFF;
-      border-color: var(--text-main);
-    }
-
-    .empty-prompt { text-align: center; padding: 40px 20px; color: var(--text-muted); }
-
-    .stat-row-card {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .stat-row-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .stat-row-sub {
-      font-size: 11px;
-      color: var(--text-tertiary);
-      display: flex;
-      gap: 8px;
-    }
-    .stat-bar-track {
-      width: 100%;
-      height: 8px;
-      background: rgba(0, 0, 0, 0.05);
-      border-radius: 9999px;
-      overflow: hidden;
-    }
-    .stat-bar-fill {
-      height: 100%;
-      border-radius: 9999px;
-      transition: width 0.3s ease;
-    }
-    .badge-runway {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 6px;
-    }
-    .runway-danger { background: var(--danger-bg); color: var(--danger); }
-    .runway-safe { background: var(--success-bg); color: var(--success); }
-    .runway-warning { background: var(--warning-bg); color: var(--warning); }
-    .runway-overload { background: #F3E8FF; color: #7E22CE; }
-
-    .stat-tags-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .stat-tag-pill-card {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-md);
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .stat-tag-name-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .stat-tag-count-badge {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: #4F46E5;
-      background: #EEF2FF;
-      padding: 1px 6px;
-      border-radius: 9999px;
-      font-weight: 800;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CueBeat Scheduler · 演出素材归档与视频发布排期工作台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        forest: {
+                            DEFAULT: '#1B4332',
+                            light: '#2D6A4F',
+                            dark: '#122E22',
+                            mist: '#E8F3EE',
+                        },
+                        coral: {
+                            DEFAULT: '#E76F51',
+                            hover: '#D95D3E',
+                            soft: '#FDF0EC',
+                        },
+                        amberwarm: {
+                            DEFAULT: '#D97706',
+                            soft: '#FEF3C7',
+                            dark: '#92400E',
+                        },
+                        emeraldok: {
+                            DEFAULT: '#16A34A',
+                            soft: '#DCFCE7',
+                        },
+                        sage: {
+                            bg: '#F6F8F7',
+                            card: '#FFFFFF',
+                            tint: '#EEF2EF',
+                            border: '#DCE4DF',
+                            ink: '#16221C',
+                            muted: '#5A6B62',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 16px rgba(27, 67, 50, 0.05)',
+                        'dock': '0 10px 28px rgba(27, 67, 50, 0.24)',
+                        'coral': '0 6px 20px rgba(231, 111, 81, 0.34)',
+                    }
+                }
+            }
+        }
+    </script>
 </head>
-<body>
+<body class="min-h-[100dvh] flex flex-col selection:bg-coral/20 selection:text-forest">
 
-  <header id="mainHeader">
-    <div class="top-bar">
-      <div class="app-title-group">
-        <button class="title-menu-trigger" onclick="toggleTitleMenu(event)">
-          <span style="font-size:18px;">☰</span>
-          <h1>临期管家</h1>
-          <span style="font-size:11px; opacity:0.6;">▼</span>
-        </button>
-        <span class="badge-sync" id="syncStatusBadge">● 本地</span>
-      </div>
+    <!-- 全局轻量 Toast 提示容器 -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-md"></div>
 
-      <div class="title-dropdown-menu" id="titleDropdownMenu" onclick="event.stopPropagation()">
-        <button class="dropdown-item" onclick="openRepoConfigModal()"><span>🔑</span> GitHub Token 云端直连</button>
-        <button class="dropdown-item" onclick="triggerManualSync()"><span>🔄</span> 立即从 GitHub 同步数据</button>
-        <div class="dropdown-divider"></div>
-        <button class="dropdown-item" onclick="exportDataJson()"><span>💾</span> 备份数据到本地 JSON</button>
-        <button class="dropdown-item" onclick="document.getElementById('importFileInput').click(); closeTitleMenu();"><span>📂</span> 从本地 JSON 还原数据</button>
-        <div class="dropdown-divider"></div>
-        <button class="dropdown-item" style="color:var(--danger);" onclick="clearAllItemsPrompt()"><span>🗑️</span> 清空所有物品数据</button>
-      </div>
-
-      <button class="btn-action-tool" id="btnLayoutToggle" onclick="toggleLayout()" title="切换列表/画廊">
-        <span id="layoutText">📋 列表</span>
-      </button>
-    </div>
-
-    <div class="search-filter-row" id="searchFilterRow">
-      <div class="search-wrapper">
-        <span class="search-icon">🔍</span>
-        <input type="search" id="searchInput" placeholder="搜索品名、标签、位置或备注..." oninput="debouncedRenderCards()">
-      </div>
-      <button class="btn-action-tool" id="btnSortCycle" onclick="cycleSort()" title="单点循环切换排序">
-        <span id="sortCycleText">🕒 添加时间 ↓</span>
-      </button>
-    </div>
-
-    <div class="status-segment-scroll" id="lifecycleSegmentBar">
-      <div class="segment-tab active" onclick="setStatusTab('全部', this)">全部 <span class="badge-count" id="cntAll">0</span></div>
-      <div class="segment-tab" onclick="setStatusTab('未开封', this)">📦 未开封 <span class="badge-count" id="cntUnopened">0</span></div>
-      <div class="segment-tab" onclick="setStatusTab('使用中', this)">💧 使用中 <span class="badge-count" id="cntInUse">0</span></div>
-      <div class="segment-tab" onclick="setStatusTab('空瓶', this)">🧴 空瓶 <span class="badge-count" id="cntEmpty">0</span></div>
-    </div>
-
-    <div class="cat-scroller-wrap" id="catPillsContainer"></div>
-  </header>
-
-  <main class="container">
-    <div id="tabInventory" class="tab-page active">
-      <div id="cardsContainer" class="list-mode"></div>
-      <div class="empty-prompt" id="emptyState" style="display:none;">
-        <div style="font-size:36px; margin-bottom:8px;">📦</div>
-        <p style="font-weight:700; font-size:14px; color:var(--text-main);">未找到任何匹配物品</p>
-        <p style="font-size:12px; margin-top:4px; color:var(--text-tertiary);">轻按右下角 🐱 极速导入，或长按手动添加</p>
-      </div>
-    </div>
-
-    <div id="tabFilter" class="tab-page">
-      <div class="filter-dashboard-card">
-        <div class="filter-section-title">
-          <span>🏷️ 热门标签聚合</span>
-          <button class="btn-action-tool" style="height:26px; padding:0 8px; font-size:11px;" onclick="resetDashboardFilters()">重置所有</button>
-        </div>
-        <div class="tag-cloud-wrap" id="tagCloudContainer"></div>
-
-        <div class="filter-section-title" style="margin-top:10px;">
-          <span>⏰ 临期健康度矩阵</span>
-        </div>
-        <div class="tag-cloud-wrap" id="expiryHealthFilterGroup">
-          <button class="tag-cloud-pill active" data-val="全部" onclick="setDashboardFilter('expiry', '全部', this)">全部</button>
-          <button class="tag-cloud-pill" data-val="临期" onclick="setDashboardFilter('expiry', '临期', this)">⚠️ 30天内临期</button>
-          <button class="tag-cloud-pill" data-val="过期" onclick="setDashboardFilter('expiry', '过期', this)">🚨 已过期</button>
-          <button class="tag-cloud-pill" data-val="充足" onclick="setDashboardFilter('expiry', '充足', this)">🟢 充足安全期</button>
-        </div>
-
-        <div class="filter-section-title" style="margin-top:10px;">
-          <span>🧪 规格类型</span>
-        </div>
-        <div class="tag-cloud-wrap" id="sampleFilterGroup">
-          <button class="tag-cloud-pill active" data-val="全部" onclick="setDashboardFilter('spec', '全部', this)">全部</button>
-          <button class="tag-cloud-pill" data-val="小样" onclick="setDashboardFilter('spec', '小样', this)">✨ 小样 / 中样</button>
-          <button class="tag-cloud-pill" data-val="正装" onclick="setDashboardFilter('spec', '正装', this)">📦 正装大容量</button>
-        </div>
-      </div>
-
-      <div style="font-size:13px; font-weight:700; color:var(--text-muted); margin-bottom:10px;" id="dashboardResultCountText">筛选结果清单</div>
-      <div id="filterResultCardsContainer" class="list-mode"></div>
-    </div>
-
-    <div id="tabCalendar" class="tab-page">
-      <div class="calendar-container">
-        <div class="cal-header-bar">
-          <button class="cal-nav-btn" onclick="prevMonth()">‹</button>
-          <div class="cal-title" id="calMonthTitle">2026年 10月</div>
-          <button class="cal-nav-btn" onclick="nextMonth()">›</button>
-        </div>
-        <div class="cal-weekdays">
-          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
-        </div>
-        <div class="cal-grid-body" id="calDaysGrid"></div>
-
-        <div style="display:flex; justify-content:center; gap:14px; margin-top:14px; font-size:11px; color:var(--text-muted); border-top:1px solid var(--border-subtle); padding-top:10px;">
-          <span><span style="color:#2563EB;">●</span> 蓝色: 新增入库</span>
-          <span><span style="color:#9333EA;">●</span> 紫色: 首次开封</span>
-          <span><span style="color:#DC2626;">●</span> 红色: 保质到期</span>
-        </div>
-      </div>
-
-      <div class="calendar-events-wrap">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h3 id="calSelectedDateText" style="font-size:13.5px; font-weight:700; color:var(--text-muted);">当天时间线清单</h3>
-          <div style="display:flex; gap:4px;">
-            <button class="batch-sub-tab active" id="calFilterAll" onclick="setCalEventTypeFilter('全部')">全部</button>
-            <button class="batch-sub-tab" id="calFilterAdded" onclick="setCalEventTypeFilter('新增')">➕ 新增</button>
-            <button class="batch-sub-tab" id="calFilterOpened" onclick="setCalEventTypeFilter('开封')">✂️ 开封</button>
-            <button class="batch-sub-tab" id="calFilterExpiry" onclick="setCalEventTypeFilter('到期')">⏰ 到期</button>
-          </div>
-        </div>
-        <div id="calDayEventList" class="list-mode"></div>
-      </div>
-    </div>
-
-    <!-- View 4: Stats -->
-    <div id="tabStats" class="tab-page">
-      <div class="filter-dashboard-card" style="margin-bottom:14px;">
-        <div class="filter-section-title">
-          <span>🛡️ 护肤断货与囤货周期看板</span>
-          <span style="font-size:11px; font-weight:normal; color:var(--text-tertiary);">正装小样合并折算</span>
-        </div>
-        <div id="statsRunwayList" style="display:flex; flex-direction:column; gap:12px; margin-top:10px;"></div>
-      </div>
-
-      <div class="filter-dashboard-card" style="margin-bottom:14px;">
-        <div class="filter-section-title">
-          <span>🏷️ 标签数量分布统计</span>
-          <span id="statsTagTotalText" style="font-size:11px; font-weight:normal; color:var(--text-tertiary);">共 0 个标签</span>
-        </div>
-        <div id="statsTagsContainer"></div>
-      </div>
-    </div>
-  </main>
-
-  <div class="batch-floating-panel" id="batchPanel">
-    <div class="batch-header-row">
-      <div style="display:flex; gap:6px; align-items:center;">
-        <span style="font-size:12px; font-weight:700;" id="batchCountBadge">已选 0 项</span>
-        <button class="batch-sub-tab" onclick="selectAll()">全选</button>
-        <button class="batch-sub-tab" onclick="deselectAll()">清空</button>
-      </div>
-      <div style="display:flex; gap:6px;">
-        <button class="batch-del-btn" onclick="deleteSelected()">🗑️ 删除</button>
-        <button class="batch-sub-tab" onclick="toggleBatchMode()">退出</button>
-      </div>
-    </div>
-
-    <div class="batch-action-tabs">
-      <button class="batch-sub-tab active" id="tabBatchActionStatus" onclick="switchBatchAction('status')">💧 改状态</button>
-      <button class="batch-sub-tab" id="tabBatchActionCat" onclick="switchBatchAction('category')">💄 改分类</button>
-      <button class="batch-sub-tab" id="tabBatchActionTag" onclick="switchBatchAction('tag')">🏷️ 加标签</button>
-      <button class="batch-sub-tab" id="tabBatchActionQty" onclick="switchBatchAction('quantity')">🔢 改数量</button>
-    </div>
-
-    <div class="batch-action-bar" id="batchActionStatusWrap">
-      <select id="batchTargetStatusSelect" class="batch-select">
-        <option value="未开封">📦 设为 未开封</option>
-        <option value="使用中">💧 设为 使用中 (补全开封日)</option>
-        <option value="空瓶">🧴 设为 空瓶</option>
-      </select>
-      <button class="batch-apply-btn" onclick="applyBatchStatus()">应用状态</button>
-    </div>
-
-    <div class="batch-action-bar" id="batchActionCatWrap" style="display:none;">
-      <select id="batchTargetCatSelect" class="batch-select"></select>
-      <button class="batch-apply-btn" onclick="applyBatchCategory()">修改分类</button>
-    </div>
-
-    <div class="batch-action-bar" id="batchActionTagWrap" style="display:none;">
-      <input type="text" id="batchTargetTagInput" class="batch-input" placeholder="输入标签，空格隔开 (如: 小样 极速)">
-      <button class="batch-apply-btn" onclick="applyBatchTags()">追加标签</button>
-    </div>
-
-    <div class="batch-action-bar" id="batchActionQtyWrap" style="display:none;">
-      <input type="number" id="batchTargetQtyInput" class="batch-input" placeholder="目标数量 (如: 1, 2, 5)" min="1" value="1">
-      <button class="batch-apply-btn" onclick="applyBatchQuantity()">更新数量</button>
-    </div>
-  </div>
-
-  <div id="fabCat" class="fab-cat" title="轻按导入增量包，长按手动添加">🐱</div>
-
-  <nav class="native-tabbar">
-    <button class="tab-btn active" id="navInventory" onclick="switchNavTab('inventory')">
-      <span class="tab-icon">📦</span>
-      <span class="tab-title">清单</span>
-    </button>
-    <button class="tab-btn" id="navFilter" onclick="switchNavTab('filter')">
-      <span class="tab-icon">🔍</span>
-      <span class="tab-title">筛选</span>
-    </button>
-    <button class="tab-btn" id="navCalendar" onclick="switchNavTab('calendar')">
-      <span class="tab-icon">📅</span>
-      <span class="tab-title">日历</span>
-    </button>
-    <button class="tab-btn" id="navStats" onclick="switchNavTab('stats')">
-      <span class="tab-icon">📊</span>
-      <span class="tab-title">统计</span>
-    </button>
-  </nav>
-
-  <!-- 原生贴底详情抽屉 (Bottom Sheet) -->
-  <div class="sheet-backdrop" id="manualModal" onclick="handleBackdropClick(event, 'manualModal')">
-    <div class="sheet-card" onclick="event.stopPropagation()">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header-title">
-        <h2 id="modalTitle">物品详情</h2>
-        <button class="sheet-close-btn" onclick="closeModal('manualModal')">✕</button>
-      </div>
-
-      <form id="itemForm" onsubmit="handleFormSubmit(event)">
-        <input type="hidden" id="itemId">
-        <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display: none;" onchange="handleImageSelected(event)">
-
-        <div class="camera-banner" id="cameraBanner" onclick="document.getElementById('cameraInput').click()">
-          <span style="font-size: 26px;">📷</span>
-          <span style="font-size: 13px; font-weight: 600;">拍照或选取包装图</span>
-        </div>
-
-        <div class="form-cell">
-          <label>品名 / 型号 *</label>
-          <input type="text" id="itemName" placeholder="例如：达芙文 Differin 阿达帕林凝胶 30g" required>
-        </div>
-
-        <div style="display:flex; gap:10px;">
-          <div class="form-cell" style="flex:1;">
-            <label>所属分类</label>
-            <select id="itemCat"></select>
-          </div>
-          <div class="form-cell" style="flex:1;">
-            <label>生命周期状态</label>
-            <select id="itemStatus">
-              <option value="未开封">📦 未开封</option>
-              <option value="使用中">💧 使用中</option>
-              <option value="空瓶">🧴 空瓶</option>
-            </select>
-          </div>
-        </div>
-
-        <div style="display:flex; gap:10px;">
-          <div class="form-cell" style="flex:1;">
-            <label>规格容量 (如 30ml / 50g)</label>
-            <input type="text" id="itemCapacity" placeholder="30g">
-          </div>
-          <div class="form-cell" style="flex:1; display:flex; flex-direction:column; justify-content:center;">
-            <label>小样 / 试用装</label>
-            <label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; cursor:pointer; margin-top:6px;">
-              <input type="checkbox" id="itemIsSample" style="width:18px; height:18px;"> 属于小样/中样
-            </label>
-          </div>
-        </div>
-
-        <div style="display:flex; gap:10px;">
-          <div class="form-cell" style="flex:1;">
-            <label>库存数量</label>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <button type="button" class="btn-secondary" style="padding:8px 12px;" onclick="adjustModalQty(-1)">-</button>
-              <input type="number" id="itemQuantity" min="1" value="1" required style="text-align:center; font-family:var(--font-mono); font-weight:700;">
-              <button type="button" class="btn-secondary" style="padding:8px 12px;" onclick="adjustModalQty(1)">+</button>
+    <!-- 顶部紧凑状态栏 -->
+    <header class="sticky top-0 z-30 bg-[#F6F8F7]/92 backdrop-blur-md border-b border-sage-border/80 shrink-0">
+        <div class="max-w-3xl mx-auto px-3.5 sm:px-6 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-forest text-white flex items-center justify-center shadow-2xs shrink-0">
+                    <i data-lucide="calendar-check-2" class="w-4 h-4 text-[#FDE7D9]"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-extrabold text-sm sm:text-base tracking-tight text-sage-ink leading-tight truncate">
+                        CueBeat <span class="text-forest">Scheduler</span>
+                    </h1>
+                    <p class="text-[10px] text-sage-muted truncate">排期主导 · 智能点歌 · 云端同步</p>
+                </div>
             </div>
-          </div>
-          <div class="form-cell" style="flex:1;">
-            <label>买入价格 (元)</label>
-            <input type="number" step="0.01" id="itemPrice" placeholder="例如: 68">
-          </div>
-        </div>
 
-        <div style="display:flex; gap:10px;">
-          <div class="form-cell" style="flex:1;">
-            <label>入库添加日期 *</label>
-            <input type="date" id="itemCreatedAt" required>
-          </div>
-          <div class="form-cell" style="flex:1;">
-            <label>首次开封日期</label>
-            <input type="date" id="itemOpenedAt">
-          </div>
-        </div>
+            <!-- 右侧：GitHub 同步状态胶囊 + 可抽池统计 -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="handleQuickSyncClick()" id="header-sync-badge" title="点击同步或配置 GitHub 私有仓库" class="px-2.5 py-1 rounded-full bg-white hover:bg-forest-mist border border-sage-border shadow-2xs flex items-center gap-1 text-[11px] font-bold text-sage-muted transition cursor-pointer">
+                    <i id="header-sync-icon" data-lucide="cloud-off" class="w-3.5 h-3.5 text-sage-muted"></i>
+                    <span id="header-sync-text" class="hidden sm:inline">未连云端</span>
+                </button>
 
-        <div class="form-cell">
-          <label>保质到期日期 *</label>
-          <input type="date" id="itemExpiry" required>
+                <div class="px-2.5 py-1 rounded-full bg-white border border-sage-border shadow-2xs flex items-center gap-2 text-[11px] font-semibold text-sage-ink">
+                    <span class="flex items-center gap-1" title="已发整曲或素材不足已移出">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emeraldok"></span>
+                        <span class="hidden sm:inline">已完结</span>
+                        <strong id="top-done-count" class="font-mono text-forest font-bold">0</strong>
+                    </span>
+                    <span class="text-sage-border">|</span>
+                    <span class="flex items-center gap-1" title="全库剩余可抽组合数">
+                        <span class="w-1.5 h-1.5 rounded-full bg-coral"></span>
+                        <span>可抽 <strong id="top-avail-count" class="font-mono text-coral font-bold">0</strong></span>
+                    </span>
+                </div>
+            </div>
         </div>
+    </header>
 
-        <div class="form-cell">
-          <label>自定义标签 (空格隔开)</label>
-          <input type="text" id="itemTags" placeholder="祛痘 维A酸 控油">
-        </div>
+    <!-- 主内容区域 -->
+    <main class="flex-1 flex flex-col max-w-3xl w-full mx-auto px-3.5 sm:px-6 pt-3 pb-24">
 
-        <!-- 彻底拆分的存放位置与备注 -->
-        <div style="display:flex; gap:10px;">
-          <div class="form-cell" style="flex:1;">
-            <label>存放位置</label>
-            <input type="text" id="itemLocation" placeholder="梳妆台抽屉 / 卫生间">
-          </div>
-          <div class="form-cell" style="flex:1;">
-            <label>备注说明</label>
-            <input type="text" id="itemNotes" placeholder="批号 4051117 / PAO 12M">
-          </div>
-        </div>
+        <!-- =========================================================
+             视图 1：排期工作台
+        ========================================================== -->
+        <section id="view-schedule" class="tab-view flex-1 flex flex-col gap-2.5">
 
-        <div style="display:flex; gap:10px; margin-top:16px;">
-          <button type="button" class="btn-secondary" style="color:var(--danger);" id="btnDelInModal" onclick="deleteCurrentModalItem()">删除物品</button>
-          <button type="button" class="btn-secondary" onclick="closeModal('manualModal')">取消</button>
-          <button type="submit" class="btn-submit-main">保存入库</button>
+            <!-- 顶部主推档期锁定与逐场剩余胶囊卡 -->
+            <div class="bg-white rounded-2xl p-3 sm:p-3.5 border border-sage-border shadow-soft flex flex-col gap-2.5 shrink-0">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <span class="w-8 h-8 rounded-xl bg-forest text-white flex items-center justify-center shrink-0 shadow-2xs">
+                            <i data-lucide="pin" class="w-4 h-4 text-[#FDE7D9]"></i>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span id="focus-mode-badge" class="px-2 py-0.5 rounded-full bg-forest-mist text-forest text-[10px] font-extrabold">
+                                    当期主推锁定
+                                </span>
+                                <h2 id="focus-pool-title" class="text-xs sm:text-sm font-extrabold text-sage-ink truncate">
+                                    赣州站 (3 场)
+                                </h2>
+                                <button onclick="toggleAllShowsPoolMode()" id="inline-restore-focus-link" class="hidden text-[10px] font-bold text-coral underline hover:text-coral-hover cursor-pointer">
+                                    恢复锁定
+                                </button>
+                            </div>
+                            <p id="schedule-overview-sub" class="text-[11px] text-sage-muted truncate mt-0.5">加载中...</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="openBackfillModalForDate(getTodayStr())" class="px-2.5 py-1.5 rounded-full bg-sage-tint hover:bg-forest hover:text-white text-forest text-[11px] font-bold flex items-center gap-1 transition cursor-pointer">
+                            <i data-lucide="search" class="w-3 h-3"></i>
+                            <span class="hidden sm:inline">搜歌排期</span>
+                        </button>
+                        <button onclick="copyUpcomingScheduleSummary()" class="px-2.5 py-1.5 rounded-full bg-sage-tint hover:bg-forest hover:text-white text-forest text-[11px] font-bold flex items-center gap-1 transition cursor-pointer">
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                            <span class="hidden sm:inline">复制排期</span>
+                        </button>
+                        <button onclick="toggleFocusShowsDrawer()" id="focus-edit-btn" class="px-3 py-1.5 rounded-full bg-forest-mist hover:bg-forest hover:text-white text-forest text-[11px] font-extrabold flex items-center gap-1 transition cursor-pointer">
+                            <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>
+                            <span>选场次</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 逐场独立剩余状态胶囊区（自适应 1~N 场任意选择） -->
+                <div id="per-show-inventory-bar" class="flex flex-wrap gap-1.5"></div>
+
+                <!-- 可折叠：多选主推场次抽屉（含低频全巡演池开关） -->
+                <div id="focus-shows-drawer" class="hidden bg-sage-tint/85 rounded-xl p-2.5 border border-sage-border flex flex-col gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <span class="text-[11px] font-extrabold text-forest">勾选本轮主推场次（支持多选 1~N 场）：</span>
+                        <div class="flex items-center gap-1">
+                            <button onclick="autoLockLatestStopGroup(true)" class="px-2 py-0.5 rounded-full bg-white hover:bg-forest hover:text-white text-forest border border-sage-border text-[10px] font-bold transition">
+                                最新一站同城
+                            </button>
+                            <button onclick="selectRecentNShowsForFocus(6)" class="px-2 py-0.5 rounded-full bg-white hover:bg-forest hover:text-white text-forest border border-sage-border text-[10px] font-bold transition">
+                                最近 6 场(两周)
+                            </button>
+                        </div>
+                    </div>
+                    <div id="focus-shows-chips-grid" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-0.5"></div>
+
+                    <!-- 收拢在此的低频全巡演池开关 -->
+                    <div class="pt-2 mt-0.5 border-t border-sage-border/80 flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-sage-muted">不限场次 · 临时从全巡演池混抽（低频）</span>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" id="drawer-global-pool-checkbox" onchange="setAllShowsPoolMode(this.checked)" class="sr-only peer">
+                            <div class="w-8 h-[18px] bg-white border border-sage-border rounded-full peer peer-checked:bg-forest peer-checked:border-forest transition"></div>
+                            <div class="absolute left-0.5 top-0.5 w-3.5 h-3.5 bg-sage-muted rounded-full transition-transform peer-checked:translate-x-3.5 peer-checked:bg-white"></div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 顶部核心抽取动作区 -->
+            <div class="flex flex-col gap-2 shrink-0">
+                <div class="flex items-stretch gap-2">
+                    <button onclick="openDrawModalAndRoll()" class="flex-1 py-3.5 px-5 rounded-2xl bg-coral hover:bg-coral-hover active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-coral flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i data-lucide="dices" class="w-5 h-5 shrink-0"></i>
+                        <span id="dock-main-btn-text">从主推场次抽一首</span>
+                        <span id="dock-pool-badge" class="px-2 py-0.5 rounded-full bg-white/20 text-white font-mono text-xs font-bold">0</span>
+                    </button>
+
+                    <button onclick="toggleDockFilterDrawer()" id="dock-filter-btn" class="px-3.5 sm:px-4 rounded-2xl bg-white hover:bg-forest-mist border border-sage-border shadow-soft text-forest font-extrabold text-xs flex items-center justify-center gap-1.5 shrink-0 transition cursor-pointer">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                        <span id="dock-filter-label">筛选</span>
+                    </button>
+                </div>
+
+                <!-- 可折叠的筛选 & 默认目标日小抽屉 -->
+                <div id="dock-filter-drawer" class="hidden bg-white rounded-2xl p-3 border border-sage-border shadow-soft flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-forest flex items-center gap-1">
+                            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-coral"></i>
+                            <span>抽签筛选与默认目标日</span>
+                        </span>
+                        <button onclick="toggleDockFilterDrawer(false)" class="p-1 rounded-full hover:bg-sage-tint text-sage-muted">
+                            <i data-lucide="chevron-up" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span class="text-[11px] font-bold text-sage-muted">默认排进：</span>
+                        <div class="flex items-center gap-1 flex-wrap justify-end">
+                            <button onclick="setTargetScheduleDate(getTodayStr())" data-quickdate="today" class="quick-date-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-forest text-white transition">今天</button>
+                            <button onclick="setTargetScheduleDate(addDaysToDateStr(getTodayStr(), 1))" data-quickdate="tomorrow" class="quick-date-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sage-tint text-sage-muted transition">明天</button>
+                            <button onclick="setTargetScheduleDate(addDaysToDateStr(getTodayStr(), 2))" data-quickdate="after2" class="quick-date-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sage-tint text-sage-muted transition">后天</button>
+                            <input type="date" id="dock-target-date-input" onchange="setTargetScheduleDate(this.value)" class="bg-sage-tint rounded-full px-2 py-1 text-[11px] font-mono font-bold text-forest focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-1.5">
+                        <div class="bg-sage-tint p-0.5 rounded-xl grid grid-cols-3 gap-0.5 flex-1">
+                            <button onclick="setDrawMode('both')" data-mode="both" class="draw-mode-btn py-1.5 px-2 rounded-lg text-[11px] font-bold bg-forest text-white transition">范围内随机</button>
+                            <button onclick="setDrawMode('lock-song')" data-mode="lock-song" class="draw-mode-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-sage-muted transition">定歌抽场次</button>
+                            <button onclick="setDrawMode('lock-show')" data-mode="lock-show" class="draw-mode-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-sage-muted transition">定场次抽歌</button>
+                        </div>
+                        <div id="lock-filter-card" class="hidden sm:w-48 bg-forest-mist rounded-xl px-2.5 py-1.5 border border-forest/20 flex items-center gap-1">
+                            <i data-lucide="pin" class="w-3 h-3 text-forest shrink-0"></i>
+                            <select id="lock-filter-select" onchange="handleLockSelectChange()" class="w-full bg-transparent text-xs font-extrabold text-forest focus:outline-none truncate"></select>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1.5 border-t border-sage-border/70">
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" id="priority-only-checkbox" onchange="handlePriorityOnlyToggle(this.checked)" class="sr-only peer">
+                                <div class="w-8 bg-sage-tint border border-sage-border rounded-full peer peer-checked:bg-amberwarm peer-checked:border-amberwarm transition h-[18px]"></div>
+                                <div class="absolute left-0.5 top-0.5 w-3.5 h-3.5 bg-white rounded-full shadow-2xs transition-transform peer-checked:translate-x-3.5"></div>
+                            </div>
+                            <span class="text-[11px] font-bold text-sage-ink">
+                                🔥 仅抽有亮点/优先曲目
+                                <span id="priority-pool-badge" class="px-1.5 py-0.2 rounded-full bg-amberwarm-soft text-amberwarm-dark font-mono text-[10px] font-extrabold">0</span>
+                            </span>
+                        </label>
+
+                        <button onclick="openSnoozeInspectModal()" class="text-[11px] font-semibold text-sage-muted hover:text-forest bg-sage-tint px-2.5 py-0.5 rounded-full">
+                            暂缓中 <strong id="snooze-count-num" class="font-mono">0</strong>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 连续排期日程流 -->
+            <div id="schedule-board-list" class="flex-1 flex flex-col gap-2"></div>
+        </section>
+
+        <!-- =========================================================
+             视图 2：当日记录 / 散场复盘速记 (Tab: notes)
+        ========================================================== -->
+        <section id="view-notes" class="tab-view hidden flex-1 flex flex-col gap-3">
+            <div class="bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-2.5 shrink-0">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-forest flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-coral"></i>
+                        散场当日记录与亮点标记
+                    </span>
+                    <span class="text-[11px] text-sage-muted">自动同步至歌单与抽签弹窗</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button onclick="stepNotesShow(-1)" class="w-9 h-9 rounded-xl bg-sage-tint hover:bg-[#E1E8E4] text-sage-ink flex items-center justify-center shrink-0 transition">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <div class="flex-1 bg-sage-tint rounded-xl px-3 py-2">
+                        <select id="notes-show-select" onchange="handleNotesShowChange()" class="w-full bg-transparent text-xs sm:text-sm font-extrabold text-sage-ink focus:outline-none cursor-pointer"></select>
+                    </div>
+                    <button onclick="stepNotesShow(1)" class="w-9 h-9 rounded-xl bg-sage-tint hover:bg-[#E1E8E4] text-sage-ink flex items-center justify-center shrink-0 transition">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-2.5 shrink-0">
+                <div>
+                    <h3 class="text-xs sm:text-sm font-extrabold text-sage-ink">1. 歌曲现场亮点与优先级标记</h3>
+                    <p class="text-[11px] text-sage-muted mt-0.5">选一首本场唱过的歌，写下亮点（抽签时会自动优先展现）</p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-sage-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="notes-song-filter-input" oninput="renderNotesSongPicker()" placeholder="搜索本场歌曲..." class="w-full bg-sage-tint rounded-full pl-8 pr-3 py-1.5 text-xs font-semibold text-sage-ink placeholder-sage-muted/70 focus:outline-none">
+                    </div>
+                    <select id="notes-song-select" onchange="handleNotesSongSelectChange()" class="flex-1 bg-forest-mist border border-forest/20 rounded-full px-3.5 py-1.5 text-xs font-extrabold text-forest focus:outline-none cursor-pointer"></select>
+                </div>
+
+                <div class="bg-sage-tint/80 rounded-xl p-3 border border-sage-border flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="notes-editing-song-title" class="text-xs sm:text-sm font-extrabold text-sage-ink">《--》</span>
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-sage-border cursor-pointer select-none shadow-2xs">
+                            <input type="checkbox" id="notes-priority-checkbox" class="w-3.5 h-3.5 accent-coral">
+                            <span class="text-[11px] font-bold text-coral">🔥 散场优先发</span>
+                        </label>
+                    </div>
+
+                    <input type="text" id="notes-highlight-input" placeholder="输入简短亮点，例如：二段副歌清唱超稳、走下延伸台比心..." class="w-full bg-white border border-sage-border rounded-xl px-3 py-2 text-xs sm:text-sm text-sage-ink placeholder-sage-muted/65 focus:outline-none focus:ring-2 focus:ring-forest/30">
+
+                    <div class="flex justify-end">
+                        <button onclick="saveCurrentSongHighlight()" class="px-4 py-1.5 rounded-full bg-coral hover:bg-coral-hover active:scale-95 text-white text-xs font-extrabold shadow-coral flex items-center gap-1 transition">
+                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                            <span>保存本首亮点</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                    <span class="text-[11px] font-bold text-sage-muted">本场已标记亮点的曲目（点击修改）：</span>
+                    <div id="notes-saved-highlights-list" class="flex flex-col gap-1.5"></div>
+                </div>
+            </div>
+
+            <div class="flex-1 bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-xs sm:text-sm font-extrabold text-sage-ink">2. 本场自由速记随手写</h3>
+                        <p class="text-[11px] text-sage-muted">记录 Talk 梗、服装造型、舞台氛围、调色思路等</p>
+                    </div>
+                    <button onclick="saveShowFreeformNote()" class="px-3.5 py-1.5 rounded-full bg-forest hover:bg-forest-light active:scale-95 text-white text-xs font-bold flex items-center gap-1 transition">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                        <span>保存速记</span>
+                    </button>
+                </div>
+
+                <textarea id="notes-freeform-textarea" oninput="autoSaveShowFreeformNoteDebounced()" class="flex-1 min-h-[140px] w-full bg-sage-tint/80 border border-sage-border rounded-xl p-3 text-xs sm:text-sm text-sage-ink placeholder-sage-muted/65 focus:outline-none focus:ring-2 focus:ring-forest/30 leading-relaxed" placeholder="在这里随便打字记录这场演出的整体印象、Talk 片段时间点、修图思路..."></textarea>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             视图 3：场次歌单（智能点歌快填 + 最近常点 Top 10 + 四态管理）
+        ========================================================== -->
+        <section id="view-setlist" class="tab-view hidden flex-1 flex flex-col gap-3">
+            <!-- 顶部场次选择器与完成度统计 -->
+            <div class="bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-2.5 shrink-0">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-forest flex items-center gap-1.5">
+                        <i data-lucide="list-music" class="w-4 h-4"></i>
+                        场次歌单与点歌录入
+                    </span>
+                    <div id="setlist-source-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-forest-mist text-forest">
+                        规则自动推演
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button onclick="stepSelectedShow(-1)" class="w-9 h-9 rounded-xl bg-sage-tint hover:bg-[#E1E8E4] text-sage-ink flex items-center justify-center shrink-0 transition">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <div class="flex-1 bg-sage-tint rounded-xl px-3 py-2">
+                        <select id="setlist-show-select" onchange="handleSetlistShowChange()" class="w-full bg-transparent text-xs sm:text-sm font-extrabold text-sage-ink focus:outline-none cursor-pointer"></select>
+                    </div>
+                    <button onclick="stepSelectedShow(1)" class="w-9 h-9 rounded-xl bg-sage-tint hover:bg-[#E1E8E4] text-sage-ink flex items-center justify-center shrink-0 transition">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- 智能点歌快填模块 -->
+                <div class="bg-coral-soft/60 border border-coral/25 rounded-xl p-3 flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span class="text-xs font-extrabold text-sage-ink flex items-center gap-1">
+                            <i data-lucide="mic-2" class="w-3.5 h-3.5 text-coral"></i>
+                            <span>本场点歌快填（顺序 · 方位 · 第3首起默认网选 · 括号提亮点）</span>
+                        </span>
+                        <label class="inline-flex items-center gap-1 text-[11px] font-bold text-coral cursor-pointer select-none">
+                            <input type="checkbox" id="quick-req-priority-check" checked class="w-3.5 h-3.5 accent-coral">
+                            <span>默认带入优先标记</span>
+                        </label>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" id="setlist-quick-request-input" onkeydown="if(event.key==='Enter') submitSmartRequests()" placeholder="例：a女鞋(+意外) b绅士 意外（清唱副歌）" class="flex-1 bg-white border border-sage-border rounded-full px-3.5 py-2 text-xs text-sage-ink placeholder-sage-muted/70 focus:outline-none focus:ring-2 focus:ring-coral/35">
+                        <button onclick="submitSmartRequests()" class="px-4 py-2 rounded-full bg-coral hover:bg-coral-hover active:scale-95 text-white text-xs font-extrabold shrink-0 shadow-coral transition">
+                            录入点歌
+                        </button>
+                    </div>
+
+                    <!-- 最近常点 Top 10 快捷点选条 -->
+                    <div class="flex flex-col gap-1">
+                        <span class="text-[10px] font-bold text-sage-muted">最近常点 Top 10（点击按当前顺位追加）：</span>
+                        <div id="recent-top-requests-bar" class="flex flex-wrap gap-1"></div>
+                    </div>
+                </div>
+
+                <!-- 本场四态完成度统计与分段进度条 -->
+                <div class="bg-sage-tint/80 rounded-xl px-3 py-2 flex flex-col gap-1.5">
+                    <div id="setlist-stats-text" class="flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-sage-ink">
+                        <span>共 0 首</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-white overflow-hidden flex">
+                        <div id="prog-bar-full" class="bg-emeraldok h-full transition-all duration-300" style="width: 0%"></div>
+                        <div id="prog-bar-clip" class="bg-sky-500 h-full transition-all duration-300" style="width: 0%"></div>
+                        <div id="prog-bar-insuff" class="bg-rose-400 h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- 同步展示「当日记录」中的自由速记卡片 -->
+                <div id="setlist-freeform-note-banner" class="hidden rounded-xl bg-forest-mist/70 border border-forest/20 px-3 py-2 flex items-start justify-between gap-2">
+                    <div class="flex items-start gap-2 min-w-0">
+                        <i data-lucide="notebook-pen" class="w-3.5 h-3.5 text-forest shrink-0 mt-0.5"></i>
+                        <p id="setlist-freeform-note-text" class="text-xs text-sage-ink whitespace-pre-line break-words"></p>
+                    </div>
+                    <button onclick="jumpToNotesForCurrentShow()" class="px-2 py-0.5 rounded-full bg-white text-forest text-[10px] font-bold shrink-0 shadow-2xs hover:bg-forest hover:text-white transition">
+                        编辑
+                    </button>
+                </div>
+
+                <!-- 本场常规单首加唱 -->
+                <div class="flex items-center gap-1.5">
+                    <input type="text" id="setlist-add-song-input" onkeydown="if(event.key==='Enter') addSongToCurrentShow()" placeholder="追加常规非点歌曲目（如：安可加唱）..." class="flex-1 bg-sage-tint rounded-full px-3.5 py-1.5 text-xs text-sage-ink placeholder-sage-muted/70 focus:outline-none focus:ring-2 focus:ring-forest/30">
+                    <button onclick="addSongToCurrentShow()" class="px-3.5 py-1.5 rounded-full bg-forest hover:bg-forest-light text-white text-xs font-bold flex items-center gap-1 shrink-0 transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>常规加歌</span>
+                    </button>
+                </div>
+
+                <div id="setlist-override-bar" class="hidden flex items-center justify-between bg-coral-soft/80 border border-coral/25 rounded-xl px-3 py-1.5 text-[11px]">
+                    <span class="text-sage-ink font-medium">本场已保存专属微调（含点歌/加减曲）</span>
+                    <button onclick="resetCurrentShowOverride()" class="px-2 py-0.5 rounded-full bg-white text-coral font-bold shadow-2xs hover:bg-coral hover:text-white transition">
+                        恢复默认规则
+                    </button>
+                </div>
+            </div>
+
+            <!-- 紧凑单行歌单列表 -->
+            <div class="flex-1 bg-white rounded-2xl p-3 sm:p-4 border border-sage-border shadow-soft flex flex-col gap-2">
+                <div class="flex items-center justify-between pb-1.5 border-b border-sage-border">
+                    <span class="text-[11px] font-extrabold text-sage-muted">曲目明细（点歌条目可切换方位/网选/连点备注 · 切「整曲/不足」移出抽签池）</span>
+                </div>
+                <div id="setlist-songs-list" class="flex flex-col gap-1"></div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             视图 4：排期与每日发布时间轴 / 月历视图 (Tab: calendar)
+        ========================================================== -->
+        <section id="view-calendar" class="tab-view hidden flex-1 flex flex-col gap-3">
+            <div class="bg-white rounded-2xl p-1.5 border border-sage-border shadow-soft flex items-center justify-between gap-2 shrink-0">
+                <div class="grid grid-cols-2 gap-1 bg-sage-tint p-0.5 rounded-xl flex-1">
+                    <button onclick="setCalSubMode('timeline')" data-calsub="timeline" class="cal-submode-btn py-1.5 px-2.5 rounded-lg text-xs font-extrabold bg-forest text-white shadow-2xs flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
+                        <span>每日发布时间轴</span>
+                    </button>
+                    <button onclick="setCalSubMode('month')" data-calsub="month" class="cal-submode-btn py-1.5 px-2.5 rounded-lg text-xs font-bold text-sage-muted hover:text-sage-ink flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+                        <span>月历歌名视图</span>
+                    </button>
+                </div>
+                <button onclick="openBackfillModalForDate(getTodayStr())" class="px-3 py-2 rounded-xl bg-coral hover:bg-coral-hover text-white text-xs font-extrabold flex items-center gap-1 shrink-0 shadow-coral transition">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>补录/排期</span>
+                </button>
+            </div>
+
+            <!-- 子视图 A：每日发布流水账 / 时间轴 -->
+            <div id="cal-timeline-subview" class="flex-1 flex flex-col gap-2.5">
+                <div class="bg-white rounded-2xl p-2.5 px-3 border border-sage-border shadow-soft flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-1 flex-wrap">
+                        <button onclick="setTimelineFilter('all')" data-tlfilter="all" class="tl-filter-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-forest text-white transition">全部记录</button>
+                        <button onclick="setTimelineFilter('published')" data-tlfilter="published" class="tl-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sage-tint text-sage-muted hover:text-sage-ink transition">仅看已发布</button>
+                        <button onclick="setTimelineFilter('pending')" data-tlfilter="pending" class="tl-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sage-tint text-sage-muted hover:text-sage-ink transition">待发 / 未来排期</button>
+                    </div>
+                    <span id="timeline-summary-badge" class="text-[11px] font-mono font-bold text-forest bg-forest-mist px-2.5 py-0.5 rounded-full">
+                        共 0 天有记录
+                    </span>
+                </div>
+
+                <div id="timeline-cards-container" class="flex-1 flex flex-col gap-2.5"></div>
+            </div>
+
+            <!-- 子视图 B：月历格子直显歌名摘要 -->
+            <div id="cal-month-subview" class="hidden flex-1 flex flex-col gap-3">
+                <div class="bg-white rounded-2xl p-3 sm:p-4 border border-sage-border shadow-soft flex flex-col gap-2.5 shrink-0">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="changeCalendarMonth(-1)" class="w-8 h-8 rounded-xl bg-sage-tint hover:bg-[#E1E8E4] text-sage-ink flex items-center justify-center transition">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+                            <h2 id="calendar-month-title" class="text-sm sm:text-base font-extrabold font-mono text-sage-ink min-w-[100px] text-center">
+                                2026年 12月
+                            </h2>
+                            <button onclick="changeCalendarMonth(1)" class="w-8 h-8 rounded-xl bg-sage-tint hover:bg-[#E1E8E4] text-sage-ink flex items-center justify-center transition">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <button onclick="jumpCalendarToToday()" class="px-2.5 py-1 rounded-full bg-forest-mist hover:bg-forest hover:text-white text-forest text-[11px] font-bold transition">
+                            回到今天
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 text-[11px] text-sage-muted bg-sage-tint/80 px-3 py-1.5 rounded-xl">
+                        <span class="flex items-center gap-1 font-bold text-emeraldok">
+                            <span class="w-2 h-2 rounded-full bg-emeraldok"></span>整·已发整曲
+                        </span>
+                        <span class="flex items-center gap-1 font-bold text-sky-600">
+                            <span class="w-2 h-2 rounded-full bg-sky-500"></span>片·已发片段
+                        </span>
+                        <span class="flex items-center gap-1 font-bold text-amberwarm-dark">
+                            <span class="w-2 h-2 rounded-full bg-amberwarm"></span>排·排期/待发
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-sage-muted">
+                        <div>一</div><div>二</div><div>三</div><div>四</div><div>五</div>
+                        <div class="text-forest">六</div><div class="text-coral">日</div>
+                    </div>
+
+                    <div id="calendar-days-grid" class="grid grid-cols-7 gap-1"></div>
+                </div>
+
+                <div class="flex-1 bg-white rounded-2xl p-3.5 sm:p-4 border border-sage-border shadow-soft flex flex-col gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sage-border pb-2.5">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 id="cal-detail-date-title" class="text-sm font-extrabold font-mono text-sage-ink">2026-12-12</h3>
+                                <span id="cal-detail-relative-tag" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-forest-mist text-forest">今天</span>
+                            </div>
+                            <p id="cal-detail-date-sub" class="text-[11px] text-sage-muted mt-0.5">管理当日排期或补录历史发布</p>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="drawForSpecificDate(state.selectedCalDate)" class="px-2.5 py-1.5 rounded-full bg-coral-soft hover:bg-coral hover:text-white text-coral text-xs font-bold flex items-center gap-1 transition">
+                                <i data-lucide="dices" class="w-3.5 h-3.5"></i>
+                                <span>抽一首填这天</span>
+                            </button>
+                            <button onclick="openBackfillModalForDate(state.selectedCalDate)" class="px-2.5 py-1.5 rounded-full bg-forest hover:bg-forest-light text-white text-xs font-bold flex items-center gap-1 transition">
+                                <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                                <span>搜索补录/添加</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="cal-detail-logs-container" class="flex flex-col gap-1.5"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             视图 5：曲库、换歌规则与 GitHub 实时同步 (Tab: library)
+        ========================================================== -->
+        <section id="view-library" class="tab-view hidden flex-1 flex flex-col gap-3">
+            <div class="bg-white rounded-2xl p-1 border border-sage-border shadow-soft grid grid-cols-4 gap-1 shrink-0">
+                <button onclick="switchLibSubTab('base')" data-subtab="base" class="lib-subtab-btn py-1.5 px-1 rounded-xl text-xs font-bold bg-forest text-white transition truncate">
+                    默认歌单
+                </button>
+                <button onclick="switchLibSubTab('shows')" data-subtab="shows" class="lib-subtab-btn py-1.5 px-1 rounded-xl text-xs font-semibold text-sage-muted hover:text-sage-ink transition truncate">
+                    场次列表
+                </button>
+                <button onclick="switchLibSubTab('rules')" data-subtab="rules" class="lib-subtab-btn py-1.5 px-1 rounded-xl text-xs font-semibold text-sage-muted hover:text-sage-ink transition truncate">
+                    换歌规则
+                </button>
+                <button onclick="switchLibSubTab('excluded')" data-subtab="excluded" class="lib-subtab-btn py-1.5 px-1 rounded-xl text-xs font-semibold text-sage-muted hover:text-sage-ink transition truncate">
+                    同步与排除库
+                </button>
+            </div>
+
+            <!-- 子面板 A：默认基准歌单 -->
+            <div id="subview-lib-base" class="lib-subview flex-1 flex flex-col gap-3">
+                <div class="bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-2.5 shrink-0">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs sm:text-sm font-extrabold text-sage-ink">批量导入默认基准歌单</h3>
+                        <span class="text-[11px] text-sage-muted">所有场次默认继承</span>
+                    </div>
+                    <textarea id="batch-songs-textarea" rows="3" placeholder="每行一首歌，自动清洗序号和《》..." class="w-full bg-sage-tint rounded-xl p-2.5 text-xs sm:text-sm text-sage-ink placeholder-sage-muted/70 focus:outline-none focus:ring-2 focus:ring-forest/30 resize-none"></textarea>
+                    <div class="flex justify-end">
+                        <button onclick="batchImportBaseSongs()" class="px-4 py-2 rounded-full bg-forest hover:bg-forest-light text-white text-xs font-bold flex items-center gap-1 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>添加到默认歌单</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex-1 bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-2">
+                    <div class="flex items-center justify-between pb-1.5 border-b border-sage-border">
+                        <span class="text-xs font-bold text-sage-ink">默认歌单（共 <strong id="lib-base-count" class="text-forest font-mono">0</strong> 首）</span>
+                    </div>
+                    <div id="lib-base-songs-list" class="flex flex-col gap-1.5"></div>
+                </div>
+            </div>
+
+            <!-- 子面板 B：场次列表 -->
+            <div id="subview-lib-shows" class="lib-subview hidden flex-1 flex flex-col gap-3">
+                <div class="bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-2.5 shrink-0">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs sm:text-sm font-extrabold text-sage-ink">批量添加巡演场次</h3>
+                        <span class="text-[11px] text-sage-muted">按顺序编号第 1 场 ~ 第 N 场</span>
+                    </div>
+                    <textarea id="batch-shows-textarea" rows="3" placeholder="每行一场，例如：&#10;2026-12-31 昆明跨年站" class="w-full bg-sage-tint rounded-xl p-2.5 text-xs sm:text-sm text-sage-ink placeholder-sage-muted/70 focus:outline-none focus:ring-2 focus:ring-forest/30 resize-none"></textarea>
+                    <div class="flex justify-end">
+                        <button onclick="batchImportShows()" class="px-4 py-2 rounded-full bg-forest hover:bg-forest-light text-white text-xs font-bold flex items-center gap-1 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>添加场次</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex-1 bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-2">
+                    <div class="flex items-center justify-between pb-1.5 border-b border-sage-border">
+                        <span class="text-xs font-bold text-sage-ink">场次列表（共 <strong id="lib-shows-count" class="text-forest font-mono">0</strong> 场）</span>
+                    </div>
+                    <div id="lib-shows-list" class="flex flex-col gap-1.5"></div>
+                </div>
+            </div>
+
+            <!-- 子面板 C：批量换歌规则 -->
+            <div id="subview-lib-rules" class="lib-subview hidden flex-1 flex flex-col gap-3">
+                <div class="bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-3 shrink-0">
+                    <div>
+                        <h3 class="text-xs sm:text-sm font-extrabold text-sage-ink flex items-center gap-1.5">
+                            <i data-lucide="git-branch" class="w-4 h-4 text-coral"></i>
+                            新增批量换歌规则
+                        </h3>
+                        <p class="text-[11px] text-sage-muted mt-0.5">例如：从第 11 场起，将《洛城》替换为《粉钻》</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-sage-muted mb-1">规则类型</label>
+                            <select id="rule-type-select" onchange="handleRuleTypeUiChange()" class="w-full bg-sage-tint rounded-xl px-2.5 py-1.5 text-xs font-bold text-sage-ink focus:outline-none">
+                                <option value="replace">替换歌曲 (A → B)</option>
+                                <option value="add">批量新增 (+ 加唱)</option>
+                                <option value="remove">批量移除 (- 删减)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-sage-muted mb-1">起始场次 (第几场起)</label>
+                            <input type="number" id="rule-start-input" min="1" value="11" class="w-full bg-sage-tint rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-sage-ink focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-sage-muted mb-1">结束场次 (留空=一直生效)</label>
+                            <input type="number" id="rule-end-input" min="1" placeholder="留空直至最后" class="w-full bg-sage-tint rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-sage-ink placeholder-sage-muted/60 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label id="rule-target-label" class="block text-[10px] font-bold text-sage-muted mb-1">原歌曲名</label>
+                            <input type="text" id="rule-target-song" list="base-songs-datalist" placeholder="输入或选择歌名..." class="w-full bg-sage-tint rounded-xl px-2.5 py-1.5 text-xs font-bold text-sage-ink focus:outline-none">
+                        </div>
+                        <div id="rule-replacement-box">
+                            <label class="block text-[10px] font-bold text-sage-muted mb-1">替换为新歌曲名</label>
+                            <input type="text" id="rule-replacement-song" placeholder="输入新歌名..." class="w-full bg-sage-tint rounded-xl px-2.5 py-1.5 text-xs font-bold text-sage-ink focus:outline-none">
+                        </div>
+                    </div>
+
+                    <datalist id="base-songs-datalist"></datalist>
+
+                    <button onclick="addNewRule()" class="w-full py-2.5 rounded-full bg-coral hover:bg-coral-hover text-white text-xs font-extrabold shadow-coral flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>保存规则</span>
+                    </button>
+                </div>
+
+                <div class="flex-1 bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-2">
+                    <span class="text-xs font-bold text-sage-ink pb-1.5 border-b border-sage-border">已生效规则（<strong id="lib-rules-count" class="text-forest font-mono">0</strong> 条）</span>
+                    <div id="lib-rules-list" class="flex flex-col gap-1.5"></div>
+                </div>
+            </div>
+
+            <!-- 子面板 D：GitHub 私有仓库实时同步 & 已排除库 & 备份 -->
+            <div id="subview-lib-excluded" class="lib-subview hidden flex-1 flex flex-col gap-3">
+                <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-sage-border shadow-soft flex flex-col gap-3 shrink-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-xl bg-forest text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="github" class="w-4 h-4"></i>
+                            </span>
+                            <div>
+                                <h3 class="text-xs sm:text-sm font-extrabold text-sage-ink">GitHub 私有仓库双端同步</h3>
+                                <p class="text-[10px] text-sage-muted">填一次 Token，手机与电脑随时同步排期与记录</p>
+                            </div>
+                        </div>
+                        <span id="gh-sync-detail-status" class="px-2 py-0.5 rounded-full bg-sage-tint text-sage-muted text-[10px] font-bold">
+                            待配置 Token
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-sage-muted mb-1">用户名 (Owner)</label>
+                            <input type="text" id="gh-owner-input" value="kikuroko-rgb" onchange="saveGitHubConfigFromInputs()" class="w-full bg-sage-tint rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-sage-ink focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-sage-muted mb-1">私有仓库名 (Repo)</label>
+                            <input type="text" id="gh-repo-input" value="gedanfabu" onchange="saveGitHubConfigFromInputs()" class="w-full bg-sage-tint rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-sage-ink focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-sage-muted mb-1">数据文件名 (Path)</label>
+                            <input type="text" id="gh-path-input" value="cuebeat-schedule.json" onchange="saveGitHubConfigFromInputs()" class="w-full bg-sage-tint rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-sage-ink focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-sage-muted mb-1">Personal Access Token（仅存本地设备，绝不外泄）</label>
+                        <div class="relative">
+                            <input type="password" id="gh-token-input" oninput="saveGitHubConfigFromInputs()" placeholder="粘贴你的 github_pat_... 密钥" class="w-full bg-sage-tint rounded-xl pl-3 pr-9 py-1.5 text-xs font-mono text-sage-ink placeholder-sage-muted/60 focus:outline-none focus:ring-2 focus:ring-forest/30">
+                            <button type="button" onclick="toggleGhTokenVisibility()" class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-sage-muted hover:text-sage-ink">
+                                <i id="gh-token-eye-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-sage-tint/80 rounded-xl px-3 py-2">
+                        <div>
+                            <span class="block text-xs font-bold text-sage-ink">变更后自动静默上传到 GitHub</span>
+                            <span class="text-[10px] text-sage-muted">每次排期、标已发或写速记后自动云端保存</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="gh-autosync-checkbox" checked onchange="saveGitHubConfigFromInputs()" class="sr-only peer">
+                            <div class="w-8 bg-white border border-sage-border rounded-full peer peer-checked:bg-forest peer-checked:border-forest transition h-[18px]"></div>
+                            <div class="absolute left-0.5 top-0.5 w-3.5 h-3.5 bg-sage-muted rounded-full transition-transform peer-checked:translate-x-3.5 peer-checked:bg-white"></div>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="pushDataToGitHub(false)" class="py-2.5 px-3 rounded-full bg-forest hover:bg-forest-light active:scale-95 text-white text-xs font-extrabold flex items-center justify-center gap-1 transition">
+                            <i data-lucide="cloud-upload" class="w-3.5 h-3.5 text-[#9FE2BF]"></i>
+                            <span>立即上传覆盖云端</span>
+                        </button>
+                        <button onclick="pullDataFromGitHub(false)" class="py-2.5 px-3 rounded-full bg-coral hover:bg-coral-hover active:scale-95 text-white text-xs font-extrabold flex items-center justify-center gap-1 shadow-coral transition">
+                            <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+                            <span>从 GitHub 拉取同步</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 本地 JSON 备份 -->
+                <div class="bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-2.5 shrink-0">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs sm:text-sm font-extrabold text-sage-ink">本地 JSON 备份</h3>
+                        <span class="text-[10px] text-sage-muted">双重保险</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="exportBackupJson()" class="py-2 px-3 rounded-full bg-sage-tint hover:bg-[#E1E8E4] text-sage-ink text-xs font-bold flex items-center justify-center gap-1 transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5 text-forest"></i>
+                            <span>导出 JSON</span>
+                        </button>
+                        <label class="py-2 px-3 rounded-full bg-sage-tint hover:bg-[#E1E8E4] text-sage-ink text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer">
+                            <i data-lucide="upload" class="w-3.5 h-3.5 text-forest"></i>
+                            <span>导入恢复</span>
+                            <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 已移出抽选池与暂缓列表 -->
+                <div class="flex-1 bg-white rounded-2xl p-3.5 border border-sage-border shadow-soft flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-xs sm:text-sm font-extrabold text-sage-ink">已排除 / 2天暂缓库 (<span id="lib-excluded-count" class="text-forest font-mono">0</span>)</h3>
+                        <input type="text" id="excluded-search-input" oninput="renderExcludedLibraryList()" placeholder="搜索..." class="w-28 sm:w-40 bg-sage-tint rounded-full px-2.5 py-1 text-xs text-sage-ink placeholder-sage-muted/70 focus:outline-none">
+                    </div>
+                    <div id="lib-excluded-list" class="flex flex-col gap-1.5"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========================================================
+         底部固定 5 标签深森林绿导航栏
+    ========================================================== -->
+    <nav class="fixed bottom-2 left-1/2 -translate-x-1/2 z-40 w-[96%] max-w-xl">
+        <div class="bg-forest rounded-2xl px-1.5 py-1.5 shadow-dock grid grid-cols-5 gap-0.5">
+            <button onclick="switchMainTab('schedule')" data-maintab="schedule" class="main-nav-btn py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-white bg-white/15 transition">
+                <i data-lucide="kanban" class="w-4 h-4"></i>
+                <span class="text-[10px] sm:text-[11px] font-bold tracking-tight">排期工作台</span>
+            </button>
+            <button onclick="switchMainTab('notes')" data-maintab="notes" class="main-nav-btn py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-white/65 hover:text-white transition">
+                <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+                <span class="text-[10px] sm:text-[11px] font-semibold tracking-tight">当日记录</span>
+            </button>
+            <button onclick="switchMainTab('setlist')" data-maintab="setlist" class="main-nav-btn py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-white/65 hover:text-white transition">
+                <i data-lucide="list-music" class="w-4 h-4"></i>
+                <span class="text-[10px] sm:text-[11px] font-semibold tracking-tight">场次歌单</span>
+            </button>
+            <button onclick="switchMainTab('calendar')" data-maintab="calendar" class="main-nav-btn py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-white/65 hover:text-white transition">
+                <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                <span class="text-[10px] sm:text-[11px] font-semibold tracking-tight">发布日历</span>
+            </button>
+            <button onclick="switchMainTab('library')" data-maintab="library" class="main-nav-btn py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-white/65 hover:text-white transition">
+                <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+                <span class="text-[10px] sm:text-[11px] font-semibold tracking-tight">曲库同步</span>
+            </button>
         </div>
-      </form>
+    </nav>
+
+    <!-- =========================================================
+         抽中排期确认弹窗（统一前置 场次 - 《歌名》 + 防误触两行按钮 + 柔和配色）
+    ========================================================== -->
+    <div id="draw-result-modal" class="hidden fixed inset-0 z-50 bg-sage-ink/45 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="modal-pop bg-white rounded-3xl border border-sage-border max-w-md w-full p-5 sm:p-6 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-sage-border">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-extrabold text-forest">排入日期：</span>
+                    <input type="date" id="modal-target-date-input" onchange="handleModalTargetDateChange(this.value)" class="bg-forest-mist rounded-full px-3 py-1 text-xs font-mono font-extrabold text-forest focus:outline-none cursor-pointer">
+                </div>
+                <button onclick="closeDrawResultModal()" class="p-1.5 rounded-full hover:bg-sage-tint text-sage-muted">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="text-center flex flex-col items-center py-2">
+                <div id="modal-drawn-badges" class="hidden flex flex-wrap items-center justify-center gap-1.5 mb-2"></div>
+
+                <h3 id="modal-slot-main-title" class="text-xl sm:text-2xl font-extrabold text-sage-ink tracking-tight leading-snug break-words">
+                    第 -- 场 · 场次 - 《--》
+                </h3>
+                <p id="modal-slot-sub-meta" class="text-xs font-bold text-forest mt-1.5"></p>
+
+                <!-- 关联散场现场亮点 / 点歌备注 -->
+                <div id="modal-highlight-box" class="hidden w-full mt-3 text-left rounded-xl bg-amberwarm-soft/90 border border-amberwarm/40 p-3 flex items-start gap-2">
+                    <span class="w-6 h-6 rounded-lg bg-amberwarm text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 mb-0.5">
+                            <span class="text-[11px] font-extrabold text-amberwarm-dark">现场亮点 / 备注</span>
+                            <span id="modal-priority-tag" class="hidden px-1.5 py-0.2 rounded-full bg-coral text-white text-[9px] font-bold">优先发</span>
+                        </div>
+                        <p id="modal-highlight-text" class="text-xs font-semibold text-sage-ink leading-relaxed break-words"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 防误触两行独立主操作按钮 -->
+            <div class="flex flex-col gap-3">
+                <button onclick="confirmScheduleFromModal()" class="w-full py-3.5 px-4 rounded-2xl bg-coral hover:bg-coral-hover active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-coral flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i data-lucide="calendar-plus" class="w-4 h-4 shrink-0"></i>
+                    <span id="modal-confirm-btn-text">确认排入日程（并复制文案）</span>
+                </button>
+
+                <button onclick="rollInModal()" class="w-full py-3 px-4 rounded-2xl bg-sage-tint hover:bg-[#E1E8E4] active:scale-[0.99] text-sage-ink font-extrabold text-sm border border-sage-border flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 text-forest shrink-0"></i>
+                    <span>换一首（跳过）</span>
+                </button>
+            </div>
+
+            <!-- 低频排除与状态处理区（柔和薄荷淡底，去掉深绿重强调） -->
+            <div class="pt-3 border-t border-sage-border/80 flex flex-col gap-2">
+                <span class="text-[10px] font-bold text-sage-muted text-center">若本首暂不排入，可直接处理状态并重抽：</span>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button onclick="markFullAndRollAgainInModal()" class="py-2 px-2 rounded-xl bg-forest-mist/75 hover:bg-forest-mist text-forest font-bold text-[11px] border border-forest/20 flex items-center justify-center gap-1 transition cursor-pointer">
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emeraldok shrink-0"></i>
+                        <span class="truncate">标已发整曲</span>
+                    </button>
+                    <button onclick="snoozeTwoDaysAndRollAgainInModal()" class="py-2 px-2 rounded-xl bg-amberwarm-soft/75 hover:bg-amberwarm-soft text-amberwarm-dark font-bold text-[11px] border border-amberwarm/30 flex items-center justify-center gap-1 transition cursor-pointer">
+                        <i data-lucide="clock" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span class="truncate">暂缓 2 天</span>
+                    </button>
+                    <button onclick="markInsufficientAndRollAgainInModal()" class="py-2 px-2 rounded-xl bg-rose-50/80 hover:bg-rose-100 text-rose-700 font-bold text-[11px] border border-rose-200/80 flex items-center justify-center gap-1 transition cursor-pointer">
+                        <i data-lucide="ban" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span class="truncate">素材不足</span>
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
-  </div>
 
-  <div class="sheet-backdrop modal-centered" id="dupModal" style="z-index: 120;">
-    <div class="sheet-card" onclick="event.stopPropagation()">
-      <div class="sheet-header-title">
-        <h2 style="color:var(--warning); display:flex; align-items:center; gap:6px;">⚠️ 发现重复物品 (<span id="dupCurrentIndex">1</span>/<span id="dupTotalCount">1</span>)</h2>
-        <button class="sheet-close-btn" onclick="cancelDuplicateResolution()">✕</button>
-      </div>
-      <div style="background:var(--surface-subtle); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:12px; margin-bottom:14px;">
-        <div style="font-size:14px; font-weight:800; color:var(--text-main);" id="dupItemName">品名</div>
-        <div style="font-size:12px; color:var(--text-muted); margin-top:4px;" id="dupItemExpiry">保质期至: 2026-10-28</div>
-        <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:12px; font-weight:600; color:var(--text-main); background:rgba(0,0,0,0.03); padding:6px 8px; border-radius:6px;">
-          <span>已有库存: <span style="color:var(--accent); font-weight:700;" id="dupExistingQty">1</span> 瓶/件</span>
-          <span>本次导入: <span style="color:var(--accent); font-weight:700;" id="dupIncomingQty">+1</span> 瓶/件</span>
+    <!-- =========================================================
+         全局实时搜索补录 / 排期添加弹窗
+    ========================================================== -->
+    <div id="backfill-search-modal" class="hidden fixed inset-0 z-50 bg-sage-ink/45 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="modal-pop bg-white rounded-3xl border border-sage-border max-w-md w-full p-4 sm:p-5 shadow-2xl flex flex-col gap-3 max-h-[85dvh]">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-sage-border shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-extrabold text-sage-ink">搜歌添加至：</span>
+                    <input type="date" id="backfill-modal-date-input" onchange="handleBackfillModalDateChange(this.value)" class="bg-forest-mist rounded-full px-3 py-1 text-xs font-mono font-extrabold text-forest focus:outline-none">
+                </div>
+                <button onclick="closeBackfillModal()" class="p-1.5 rounded-full hover:bg-sage-tint text-sage-muted">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1 bg-sage-tint p-1 rounded-xl shrink-0">
+                <button onclick="setCalAddStatusType('pending')" data-caltype="pending" class="cal-add-type-btn py-1.5 px-2 rounded-lg text-[11px] font-bold bg-coral text-white transition">
+                    未来排期 (待发)
+                </button>
+                <button onclick="setCalAddStatusType('clip')" data-caltype="clip" class="cal-add-type-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-sage-muted transition">
+                    已发片段 (留池)
+                </button>
+                <button onclick="setCalAddStatusType('full')" data-caltype="full" class="cal-add-type-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-sage-muted transition">
+                    已发整曲 (移出池)
+                </button>
+            </div>
+
+            <div class="relative shrink-0">
+                <i data-lucide="search" class="w-4 h-4 text-sage-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="backfill-modal-search-input" oninput="renderBackfillModalResults()" placeholder="输入歌名、点歌或城市关键字秒搜..." class="w-full bg-sage-tint border border-sage-border rounded-full pl-9 pr-4 py-2 text-xs sm:text-sm text-sage-ink placeholder-sage-muted/70 focus:outline-none focus:ring-2 focus:ring-forest/30">
+            </div>
+
+            <div id="backfill-modal-results-list" class="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-0.5"></div>
         </div>
-      </div>
-      <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">该物品品名与保质期完全一致，请选择处理方式：</p>
-      <div style="display:flex; flex-direction:column; gap:8px;">
-        <button type="button" class="btn-submit-main" onclick="resolveDupAction('add')">➕ 叠加数量 (累加到已有库存)</button>
-        <button type="button" class="btn-secondary" style="font-weight:700;" onclick="resolveDupAction('skip')">🚫 忽略跳过 (不导入此项)</button>
-        <button type="button" class="btn-secondary" style="font-size:12px; opacity:0.8;" onclick="resolveDupAction('new')">📄 作为独立新条目导入</button>
-        <div style="display:flex; gap:8px; margin-top:6px; border-top:1px solid var(--border-subtle); padding-top:8px;">
-          <button type="button" class="btn-secondary" style="flex:1; font-size:11px;" onclick="resolveDupAction('addAll')">全部自动叠加</button>
-          <button type="button" class="btn-secondary" style="flex:1; font-size:11px;" onclick="resolveDupAction('skipAll')">全部自动忽略</button>
+    </div>
+
+    <!-- 原位改歌名弹窗 -->
+    <div id="rename-modal" class="hidden fixed inset-0 z-50 bg-sage-ink/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-sage-border max-w-sm w-full p-4 shadow-2xl flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-sage-ink">修改歌曲名称</h3>
+                <button onclick="closeRenameModal()" class="p-1 rounded-full hover:bg-sage-tint text-sage-muted">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <input type="text" id="rename-modal-input" class="w-full bg-sage-tint rounded-xl px-3.5 py-2.5 text-sm font-bold text-sage-ink focus:outline-none focus:ring-2 focus:ring-forest/30">
+            <div id="rename-scope-options" class="flex flex-col gap-1.5"></div>
         </div>
-      </div>
     </div>
-  </div>
 
-  <div class="sheet-backdrop" id="repoModal" onclick="handleBackdropClick(event, 'repoModal')">
-    <div class="sheet-card" onclick="event.stopPropagation()">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header-title">
-        <h2>GitHub 仓库直连配置</h2>
-        <button class="sheet-close-btn" onclick="closeModal('repoModal')">✕</button>
-      </div>
-      <div class="form-cell">
-        <label>仓库路径 (Owner/Repo)</label>
-        <input type="text" id="cfgRepo" placeholder="kikuroko-rgb/cosmetics">
-      </div>
-      <div class="form-cell">
-        <label>Personal Access Token (ghp_...)</label>
-        <input type="password" id="cfgToken" placeholder="粘贴拥有 repo 权限的 GitHub Token">
-      </div>
-      <div class="form-cell">
-        <label>云端数据文件路径</label>
-        <input type="text" id="cfgFilename" value="data.json">
-      </div>
-      <div style="display:flex; gap:10px; margin-top:16px;">
-        <button type="button" class="btn-secondary" onclick="closeModal('repoModal')">取消</button>
-        <button type="button" class="btn-submit-main" onclick="saveRepoConfig()">保存并立即连接</button>
-      </div>
-    </div>
-  </div>
-
-  <input type="file" id="importFileInput" accept=".json" style="display: none;" onchange="importDataJson(event)">
-
-  <script>
-    const TWO_CHAR_CATS = ["洁面", "精华", "面霜", "乳液", "爽肤", "眼霜", "唇膏", "口红", "彩妆", "身体", "药品", "其他"];
-    const CAT_ICONS = {
-      "洁面": "🧼", "精华": "✨", "面霜": "🧴", "乳液": "🥛",
-      "爽肤": "💧", "眼霜": "👁️", "唇膏": "💄", "口红": "💋",
-      "彩妆": "🎨", "身体": "🛁", "药品": "💊", "其他": "📦"
-    };
-
-    const CONSUMPTION_BENCHMARK = {
-      "洁面": { defaultCapacity: 120, dailyDose: 1.5, unit: "ml", defaultDays: 80 },
-      "精华": { defaultCapacity: 30, dailyDose: 0.6, unit: "ml", defaultDays: 50 },
-      "面霜": { defaultCapacity: 50, dailyDose: 0.8, unit: "g", defaultDays: 60 },
-      "乳液": { defaultCapacity: 100, dailyDose: 1.2, unit: "ml", defaultDays: 80 },
-      "爽肤": { defaultCapacity: 150, dailyDose: 2.2, unit: "ml", defaultDays: 70 },
-      "眼霜": { defaultCapacity: 15, dailyDose: 0.15, unit: "ml", defaultDays: 100 },
-      "唇膏": { defaultCapacity: 3.5, dailyDose: 0.02, unit: "g", defaultDays: 150 },
-      "口红": { defaultCapacity: 3.5, dailyDose: 0.015, unit: "g", defaultDays: 200 },
-      "彩妆": { defaultCapacity: 30, dailyDose: 0.45, unit: "ml", defaultDays: 65 },
-      "身体": { defaultCapacity: 250, dailyDose: 4.0, unit: "ml", defaultDays: 60 },
-      "药品": { defaultCapacity: 20, dailyDose: 1.0, unit: "g", defaultDays: 20 },
-      "其他": { defaultCapacity: 50, dailyDose: 1.0, unit: "ml", defaultDays: 50 }
-    };
-
-    const STORAGE_KEY = "cosmetics_inventory_data";
-    const GITHUB_CFG_KEY = "cosmetics_gh_config";
-    const LAYOUT_KEY = "cosmetics_display_layout";
-
-    let currentNavTab = "inventory";
-    let currentStatusTab = "全部";
-    let currentCat = "全部";
-    let currentLayout = localStorage.getItem(LAYOUT_KEY) || "list";
-    let sortModeIndex = 0;
-
-    const sortModes = [
-      { text: "🕒 添加时间 ↓", fn: (a, b) => (b.createdAt || "").localeCompare(a.createdAt || "") },
-      { text: "⏰ 到期时间 ↑", fn: (a, b) => (a.expiry || "").localeCompare(b.expiry || "") },
-      { 
-        text: "🧪 预计天数 ↑", 
-        fn: (a, b) => {
-          const getDays = (item) => {
-            if (!item) return 99999;
-            const res = calculateConsumption(item);
-            const val = parseInt(res ? res.estDays : 0, 10);
-            return isNaN(val) ? 99999 : val;
-          };
-          return getDays(a) - getDays(b);
-        }
-      },
-      { text: "💰 价格最高 ↓", fn: (a, b) => (parseFloat(b.price) || 0) - (parseFloat(a.price) || 0) }
-    ];
-
-    let currentImageData = null;
-    let isBatchMode = false;
-    let selectedIds = new Set();
-    let currentBatchAction = "status";
-
-    let calViewDate = new Date();
-    let calSelectedDateStr = new Date().toISOString().slice(0, 10);
-    let calEventTypeFilter = "全部";
-
-    let dashboardFilterExpiry = "全部";
-    let dashboardFilterSpec = "全部";
-    let dashboardSelectedTags = new Set();
-
-    let pendingIncomingItems = [];
-    let pendingDuplicatesQueue = [];
-    let curDuplicateConflict = null;
-
-    let searchDebounceTimer = null;
-
-    function cleanHeaderValue(str) {
-      return str ? String(str).replace(/[^\x00-\x7F]/g, "").trim() : "";
-    }
-
-    function getItems() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    // 按需渲染，避免每次保存触发全量后台页面重绘
-    function saveItems(items) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-      updateCounts();
-      renderCategoryPills();
-      
-      if (currentNavTab === "inventory") renderCards();
-      else if (currentNavTab === "filter") renderDashboardView();
-      else if (currentNavTab === "calendar") renderCalendar();
-      else if (currentNavTab === "stats") renderStatsView();
-      
-      pushToRepo(items);
-    }
-
-    function debouncedRenderCards() {
-      clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(() => {
-        renderCards();
-      }, 150);
-    }
-
-    function normalizeCat(cat) {
-      if (!cat) return "其他";
-      for (let c of TWO_CHAR_CATS) {
-        if (cat.includes(c) || (c === "洁面" && cat.includes("洁"))) return c;
-      }
-      return "其他";
-    }
-
-    function parseItemTags(tags) {
-      if (!tags) return [];
-      if (Array.isArray(tags)) return tags.map(t => String(t).trim()).filter(Boolean);
-      return String(tags).split(/[\s,，#]+/).map(t => t.trim()).filter(Boolean);
-    }
-
-    function calculateConsumption(item) {
-      const cat = normalizeCat(item.category);
-      const benchmark = CONSUMPTION_BENCHMARK[cat] || CONSUMPTION_BENCHMARK["其他"];
-
-      let capacityNum = null;
-      if (item.capacity) {
-        const m = String(item.capacity).match(/(\d+(\.\d+)?)/);
-        if (m) capacityNum = parseFloat(m[1]);
-      }
-      if (!capacityNum && item.name) {
-        const m = String(item.name).match(/(\d+(\.\d+)?)\s*(ml|g|毫升|克)/i);
-        if (m) capacityNum = parseFloat(m[1]);
-      }
-
-      const isSample = Boolean(item.isSample || /小样|中样|试用装/i.test(item.name || "") || /小样|中样/i.test(item.tags || ""));
-      const qty = parseInt(item.quantity, 10) || 1;
-
-      let estDays = parseInt(item.estDays || item.useDays, 10);
-      if (isNaN(estDays) || estDays <= 0) {
-        estDays = benchmark.defaultDays;
-        if (isSample) {
-          estDays = capacityNum ? Math.max(3, Math.round(capacityNum / (benchmark.dailyDose || 1))) : Math.max(7, Math.round(benchmark.defaultDays * 0.15));
-        } else if (capacityNum) {
-          estDays = Math.max(5, Math.round(capacityNum / (benchmark.dailyDose || 1)));
-        }
-      }
-
-      estDays = estDays * qty;
-
-      let remainDays = 0;
-      if (item.expiry) {
-        const diff = new Date(item.expiry) - new Date();
-        remainDays = Math.ceil(diff / (1000 * 60 * 60 * 24));
-      }
-
-      const isUrgentMismatch = remainDays > 0 && remainDays < estDays && (item.status !== "空瓶");
-
-      return {
-        estDays,
-        isSample,
-        capacityText: capacityNum ? `${capacityNum}${benchmark.unit}` : (isSample ? "小样" : "正装"),
-        isUrgentMismatch,
-        remainDays
-      };
-    }
-
-    function calcDueDays(dueDate) {
-      if (!dueDate) return { days: 0, text: "无日期", cls: "status-good", pillCls: "" };
-      const diff = new Date(dueDate) - new Date();
-      const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
-      if (days < 0) return { days, text: `已超 ${Math.abs(days)}天`, cls: "status-danger", pillCls: "pill-danger" };
-      if (days <= 30) return { days, text: `剩 ${days}天 (临期)`, cls: "status-warning", pillCls: "pill-warning" };
-      return { days, text: `剩 ${days}天`, cls: "status-good", pillCls: "" };
-    }
-
-    function renderCategoryPills() {
-      const container = document.getElementById("catPillsContainer");
-      if (!container) return;
-      const items = getItems();
-
-      const counts = {};
-      TWO_CHAR_CATS.forEach(c => counts[c] = 0);
-      items.forEach(i => {
-        const c = normalizeCat(i.category);
-        counts[c] = (counts[c] || 0) + 1;
-      });
-
-      const sortedCats = [...TWO_CHAR_CATS].sort((a, b) => counts[b] - counts[a]);
-
-      let html = `<button class="cat-pill ${currentCat === '全部' ? 'active' : ''}" onclick="setCategory('全部', this)">全部</button>`;
-      sortedCats.forEach(c => {
-        html += `<button class="cat-pill ${currentCat === c ? 'active' : ''}" onclick="setCategory('${c}', this)">${c} ${counts[c] > 0 ? `<span style="font-size:10px; opacity:0.7;">${counts[c]}</span>` : ''}</button>`;
-      });
-      container.innerHTML = html;
-
-      const itemCatSelect = document.getElementById("itemCat");
-      const batchCatSelect = document.getElementById("batchTargetCatSelect");
-      if (itemCatSelect) {
-        itemCatSelect.innerHTML = TWO_CHAR_CATS.map(c => `<option value="${c}">${CAT_ICONS[c]} ${c}</option>`).join('');
-      }
-      if (batchCatSelect) {
-        batchCatSelect.innerHTML = TWO_CHAR_CATS.map(c => `<option value="${c}">${CAT_ICONS[c]} ${c}</option>`).join('');
-      }
-    }
-
-    function setCategory(cat, el) {
-      currentCat = cat;
-      document.querySelectorAll(".cat-pill").forEach(p => p.classList.remove("active"));
-      if (el) el.classList.add("active");
-      renderCards();
-    }
-
-    function setStatusTab(st, el) {
-      currentStatusTab = st;
-      document.querySelectorAll(".segment-tab").forEach(t => t.classList.remove("active"));
-      if (el) el.classList.add("active");
-      renderCards();
-    }
-
-    function cycleSort() {
-      sortModeIndex = (sortModeIndex + 1) % sortModes.length;
-      document.getElementById("sortCycleText").innerText = sortModes[sortModeIndex].text;
-      renderCards();
-    }
-
-    function toggleLayout() {
-      currentLayout = currentLayout === "list" ? "grid" : "list";
-      localStorage.setItem(LAYOUT_KEY, currentLayout);
-      updateLayoutButton();
-      renderCards();
-    }
-
-    function updateLayoutButton() {
-      const btn = document.getElementById("layoutText");
-      if (btn) btn.innerText = currentLayout === "list" ? "📋 列表" : "🔲 画廊";
-      const cardsBox = document.getElementById("cardsContainer");
-      if (cardsBox) cardsBox.className = currentLayout === "list" ? "list-mode" : "grid-mode";
-    }
-
-    function updateCounts() {
-      const items = getItems();
-      document.getElementById("cntAll").innerText = items.length;
-      document.getElementById("cntEmpty").innerText = items.filter(i => i.status === "空瓶").length;
-      document.getElementById("cntUnopened").innerText = items.filter(i => (i.status || "未开封") === "未开封").length;
-      document.getElementById("cntInUse").innerText = items.filter(i => i.status === "使用中").length;
-    }
-
-    // 精简后的原生触控监听，彻底解决点按延迟和不跟手
-    function attachCardLongPress(cardEl, itemId) {
-      let cardPressTimer = null;
-      let isMoved = false;
-
-      const onPointerDown = () => {
-        isMoved = false;
-        clearTimeout(cardPressTimer);
-        cardPressTimer = setTimeout(() => {
-          if (!isMoved) {
-            cardEl._justLongPressed = true;
-            if (navigator.vibrate) navigator.vibrate(40);
-            if (!isBatchMode) toggleBatchMode();
-            toggleSelectCard(itemId);
-          }
-        }, 400);
-      };
-
-      const cancel = () => clearTimeout(cardPressTimer);
-
-      cardEl.addEventListener("pointerdown", onPointerDown);
-      cardEl.addEventListener("pointermove", () => { isMoved = true; cancel(); });
-      cardEl.addEventListener("pointerup", cancel);
-      cardEl.addEventListener("pointercancel", cancel);
-    }
-
-    function toggleBatchMode() {
-      isBatchMode = !isBatchMode;
-      selectedIds.clear();
-      const panel = document.getElementById("batchPanel");
-      const container = document.getElementById("cardsContainer");
-
-      if (isBatchMode) {
-        panel.classList.add("show");
-        if (container) container.classList.add("batch-mode");
-      } else {
-        panel.classList.remove("show");
-        if (container) container.classList.remove("batch-mode");
-      }
-      updateBatchBadge();
-      renderCards();
-    }
-
-    function toggleSelectCard(id) {
-      if (selectedIds.has(id)) selectedIds.delete(id);
-      else selectedIds.add(id);
-      updateBatchBadge();
-      renderCards();
-    }
-
-    function selectAll() {
-      getFilteredItems().forEach(i => selectedIds.add(i.id));
-      updateBatchBadge();
-      renderCards();
-    }
-
-    function deselectAll() {
-      selectedIds.clear();
-      updateBatchBadge();
-      renderCards();
-    }
-
-    function updateBatchBadge() {
-      const badge = document.getElementById("batchCountBadge");
-      if (badge) badge.innerText = `已选 ${selectedIds.size} 项`;
-    }
-
-    function switchBatchAction(action) {
-      currentBatchAction = action;
-      ["Status", "Cat", "Tag", "Qty"].forEach(a => {
-        const wrap = document.getElementById(`batchAction${a}Wrap`);
-        if (wrap) wrap.style.display = "none";
-      });
-      document.querySelectorAll(".batch-action-tabs .batch-sub-tab").forEach(b => b.classList.remove("active"));
-
-      if (action === "status") {
-        document.getElementById("batchActionStatusWrap").style.display = "flex";
-        document.getElementById("tabBatchActionStatus").classList.add("active");
-      } else if (action === "category") {
-        document.getElementById("batchActionCatWrap").style.display = "flex";
-        document.getElementById("tabBatchActionCat").classList.add("active");
-      } else if (action === "tag") {
-        document.getElementById("batchActionTagWrap").style.display = "flex";
-        document.getElementById("tabBatchActionTag").classList.add("active");
-      } else if (action === "quantity") {
-        document.getElementById("batchActionQtyWrap").style.display = "flex";
-        document.getElementById("tabBatchActionQty").classList.add("active");
-      }
-    }
-
-    function applyBatchStatus() {
-      if (selectedIds.size === 0) return alert("请先长按勾选需要修改的物品");
-      const targetSt = document.getElementById("batchTargetStatusSelect").value;
-      const todayStr = new Date().toISOString().slice(0, 10);
-      let items = getItems();
-
-      items = items.map(it => {
-        if (selectedIds.has(it.id)) {
-          it.status = targetSt;
-          if (targetSt === "使用中" && !it.openedAt) it.openedAt = todayStr;
-        }
-        return it;
-      });
-
-      saveItems(items);
-      selectedIds.clear();
-      toggleBatchMode();
-      alert("批量状态修改完成！");
-    }
-
-    function applyBatchCategory() {
-      if (selectedIds.size === 0) return alert("请先长按勾选需要修改的物品");
-      const targetCat = document.getElementById("batchTargetCatSelect").value;
-      let items = getItems();
-      items = items.map(it => {
-        if (selectedIds.has(it.id)) {
-          it.category = targetCat;
-        }
-        return it;
-      });
-      saveItems(items);
-      selectedIds.clear();
-      toggleBatchMode();
-      alert("批量分类修改完成！");
-    }
-
-    function applyBatchTags() {
-      if (selectedIds.size === 0) return alert("请先长按勾选需要修改的物品");
-      const inputVal = document.getElementById("batchTargetTagInput").value.trim();
-      if (!inputVal) return alert("请输入要追加的标签");
-      const newTags = inputVal.split(/[\s,，]+/).filter(Boolean);
-
-      let items = getItems();
-      items = items.map(it => {
-        if (selectedIds.has(it.id)) {
-          const currentList = parseItemTags(it.tags);
-          newTags.forEach(t => {
-            if (!currentList.includes(t)) currentList.push(t);
-          });
-          it.tags = currentList.join(" ");
-        }
-        return it;
-      });
-
-      saveItems(items);
-      document.getElementById("batchTargetTagInput").value = "";
-      selectedIds.clear();
-      toggleBatchMode();
-      alert("批量追加标签完成！");
-    }
-
-    function applyBatchQuantity() {
-      if (selectedIds.size === 0) return alert("请先长按勾选需要修改的物品");
-      const targetQty = parseInt(document.getElementById("batchTargetQtyInput").value, 10);
-      if (isNaN(targetQty) || targetQty < 1) return alert("请输入有效的数量数值 (>= 1)");
-
-      let items = getItems();
-      items = items.map(it => {
-        if (selectedIds.has(it.id)) {
-          it.quantity = targetQty;
-        }
-        return it;
-      });
-
-      saveItems(items);
-      selectedIds.clear();
-      toggleBatchMode();
-      alert(`已批量将选中物品的数量设为 ${targetQty}！`);
-    }
-
-    function deleteSelected() {
-      if (selectedIds.size === 0) return alert("请先长按勾选需要删除的物品");
-      if (confirm(`确定要彻底删除已选中的 ${selectedIds.size} 件物品吗？此操作无法撤销。`)) {
-        let items = getItems().filter(i => !selectedIds.has(i.id));
-        saveItems(items);
-        selectedIds.clear();
-        toggleBatchMode();
-      }
-    }
-
-    function getFilteredItems() {
-      let items = getItems();
-      const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-
-      if (currentStatusTab !== "全部") {
-        items = items.filter(i => (i.status || "未开封") === currentStatusTab);
-      }
-
-      if (currentCat !== "全部") {
-        items = items.filter(i => normalizeCat(i.category) === currentCat);
-      }
-
-      if (query) {
-        items = items.filter(i => {
-          const nameMatch = (i.name || "").toLowerCase().includes(query);
-          const notesMatch = (i.notes || "").toLowerCase().includes(query);
-          const locMatch = (i.location || "").toLowerCase().includes(query);
-          const tagsMatch = parseItemTags(i.tags).some(t => t.toLowerCase().includes(query));
-          return nameMatch || notesMatch || locMatch || tagsMatch;
-        });
-      }
-
-      items.sort(sortModes[sortModeIndex].fn);
-      return items;
-    }
-
-    function renderCards() {
-      updateLayoutButton();
-      const listEl = document.getElementById("cardsContainer");
-      if (!listEl) return;
-      const items = getFilteredItems();
-
-      const emptyEl = document.getElementById("emptyState");
-      if (emptyEl) emptyEl.style.display = items.length === 0 ? "block" : "none";
-
-      listEl.innerHTML = "";
-      items.forEach(item => {
-        listEl.appendChild(createItemCard(item, currentLayout === "grid"));
-      });
-    }
-
-    function createItemCard(item, isGrid = false) {
-      const cat = normalizeCat(item.category);
-      const icon = CAT_ICONS[cat] || "📦";
-      const due = calcDueDays(item.expiry);
-      const consumption = calculateConsumption(item);
-      const tagsList = parseItemTags(item.tags);
-      const isSel = selectedIds.has(item.id);
-      const st = item.status || "未开封";
-      const qty = parseInt(item.quantity, 10) || 1;
-
-      const card = document.createElement("div");
-      card.className = `item-card ${isSel ? 'selected' : ''}`;
-
-      card.onclick = () => {
-        if (card._justLongPressed) {
-          delete card._justLongPressed;
-          return;
-        }
-        if (isBatchMode) {
-          toggleSelectCard(item.id);
-        } else {
-          openEditModal(item.id);
-        }
-      };
-      attachCardLongPress(card, item.id);
-
-      let statusTagHtml = `<span class="tag-meta tag-unopened">未开封</span>`;
-      if (st === "使用中") statusTagHtml = `<span class="tag-meta tag-inuse">使用中</span>`;
-      if (st === "空瓶") statusTagHtml = `<span class="tag-meta tag-empty">空瓶</span>`;
-
-      const sampleBadgeHtml = consumption.isSample ? `<span class="tag-meta tag-sample">小样</span>` : "";
-      const priceBadgeHtml = (item.price !== undefined && item.price !== null && item.price !== "") ? `<span class="tag-meta tag-price">¥${item.price}</span>` : "";
-      const qtyBadgeHtml = qty > 1 ? `<span class="tag-meta tag-qty">×${qty}</span>` : "";
-      const locTagHtml = item.location ? `<span class="tag-meta tag-loc">📍${item.location}</span>` : "";
-      const customTagsHtml = tagsList.slice(0, 3).map(t => `<span class="tag-meta tag-custom">#${t}</span>`).join('');
-
-      let forecastWarningHtml = "";
-      if (consumption.isUrgentMismatch) {
-        forecastWarningHtml = `<span class="forecast-pill alert">🚨 需~${consumption.estDays}天 / 仅剩${consumption.remainDays}天</span>`;
-      } else if (st !== "空瓶") {
-        forecastWarningHtml = `<span class="forecast-pill">🧪 ${consumption.capacityText} · 预计~${consumption.estDays}天</span>`;
-      }
-
-      const quickUnsealHtml = (st === "未开封")
-        ? `<button class="quick-unseal-btn" onclick="quickUnsealItem('${item.id}', event)">✂️ 拆封</button>`
-        : "";
-
-      if (!isGrid) {
-        card.innerHTML = `
-          <div class="select-check-dot">✓</div>
-          <div class="card-thumb">
-            ${item.image ? `<img src="${item.image}" alt="" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\'fallback-icon\'>${icon}</span>';">` : `<span class="fallback-icon">${icon}</span>`}
-          </div>
-          <div class="card-main">
-            <div class="title-row">
-              <span class="item-name">${item.name}</span>
-            </div>
-            <div class="tags-container">
-              <span class="tag-meta tag-cat">${cat}</span>
-              ${statusTagHtml}
-              ${sampleBadgeHtml}
-              ${qtyBadgeHtml}
-              ${priceBadgeHtml}
-              ${locTagHtml}
-              ${customTagsHtml}
-            </div>
-            <div class="expiry-line">
-              <span>到期: ${item.expiry || '-'}</span>
-              ${forecastWarningHtml}
-              ${quickUnsealHtml}
-            </div>
-          </div>
-          <div class="card-aside">
-            <div class="countdown-num ${due.cls}">${due.days < 0 ? Math.abs(due.days) : due.days}<span class="countdown-unit">天</span></div>
-            ${due.pillCls ? `<div class="countdown-label ${due.pillCls}">${due.days < 0 ? '已过期' : '临期'}</div>` : ''}
-          </div>
-        `;
-      } else {
-        card.innerHTML = `
-          <div class="select-check-dot">✓</div>
-          <div class="card-thumb">
-            ${item.image ? `<img src="${item.image}" alt="">` : `<span class="fallback-icon">${icon}</span>`}
-          </div>
-          <div class="card-main">
-            <div class="item-name">${item.name}</div>
-            <div class="tags-container">
-              <span class="tag-meta tag-cat">${cat}</span>
-              ${qtyBadgeHtml}
-              ${priceBadgeHtml}
-              ${statusTagHtml}
-              ${sampleBadgeHtml}
-              ${locTagHtml}
-            </div>
-            <div class="grid-bottom-row">
-              <span style="font-size:11px; color:var(--text-tertiary);">${item.expiry || '-'}</span>
-              <span class="countdown-num ${due.cls}" style="font-size:14px;">${due.days < 0 ? '超' + Math.abs(due.days) : due.days}天</span>
-            </div>
-            ${forecastWarningHtml}
-          </div>
-        `;
-      }
-      return card;
-    }
-
-    function quickUnsealItem(id, event) {
-      if (event) event.stopPropagation();
-      const items = getItems();
-      const it = items.find(x => x.id === id);
-      if (it) {
-        it.status = "使用中";
-        it.openedAt = new Date().toISOString().slice(0, 10);
-        saveItems(items);
-      }
-    }
-
-    function prevMonth() { calViewDate.setMonth(calViewDate.getMonth() - 1); renderCalendar(); }
-    function nextMonth() { calViewDate.setMonth(calViewDate.getMonth() + 1); renderCalendar(); }
-
-    function setCalEventTypeFilter(filterType) {
-      calEventTypeFilter = filterType;
-      document.querySelectorAll(".calendar-events-wrap .batch-sub-tab").forEach(b => b.classList.remove("active"));
-      if (filterType === "全部") document.getElementById("calFilterAll").classList.add("active");
-      if (filterType === "新增") document.getElementById("calFilterAdded").classList.add("active");
-      if (filterType === "开封") document.getElementById("calFilterOpened").classList.add("active");
-      if (filterType === "到期") document.getElementById("calFilterExpiry").classList.add("active");
-      renderCalendar();
-    }
-
-    function renderCalendar() {
-      const year = calViewDate.getFullYear();
-      const month = calViewDate.getMonth();
-      const monthTitle = document.getElementById("calMonthTitle");
-      if (monthTitle) monthTitle.innerText = `${year}年 ${month + 1}月`;
-
-      const daysGrid = document.getElementById("calDaysGrid");
-      if (!daysGrid) return;
-      daysGrid.innerHTML = "";
-
-      const firstDayOfMonth = new Date(year, month, 1);
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      let startDay = firstDayOfMonth.getDay() - 1;
-      if (startDay === -1) startDay = 6;
-
-      const items = getItems();
-      const dateMap = {};
-
-      items.forEach(it => {
-        if (it.expiry) {
-          if (!dateMap[it.expiry]) dateMap[it.expiry] = [];
-          dateMap[it.expiry].push({ type: "到期", item: it });
-        }
-        if (it.openedAt) {
-          if (!dateMap[it.openedAt]) dateMap[it.openedAt] = [];
-          dateMap[it.openedAt].push({ type: "开封", item: it });
-        }
-        const addDateStr = it.createdAt ? it.createdAt.slice(0, 10) : "";
-        if (addDateStr) {
-          if (!dateMap[addDateStr]) dateMap[addDateStr] = [];
-          dateMap[addDateStr].push({ type: "新增", item: it });
-        }
-      });
-
-      const prevMonthDays = new Date(year, month, 0).getDate();
-      for (let i = startDay - 1; i >= 0; i--) {
-        const dCell = document.createElement("div");
-        dCell.className = "cal-day-item other-month";
-        dCell.innerText = prevMonthDays - i;
-        daysGrid.appendChild(dCell);
-      }
-
-      const todayStr = new Date().toISOString().slice(0, 10);
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dCell = document.createElement("div");
-        const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-
-        let cellClass = "cal-day-item";
-        if (dateStr === todayStr) cellClass += " today";
-        if (dateStr === calSelectedDateStr) cellClass += " selected";
-        dCell.className = cellClass;
-
-        let dotsHtml = "";
-        if (dateMap[dateStr]) {
-          const dayEvents = dateMap[dateStr];
-          const hasAdded = dayEvents.some(e => e.type === "新增");
-          const hasOpened = dayEvents.some(e => e.type === "开封");
-          const hasExpiry = dayEvents.some(e => e.type === "到期");
-
-          dotsHtml = `<div class="cal-dots-group">`;
-          if (hasAdded) dotsHtml += `<span class="cal-dot" style="background:#2563EB;"></span>`;
-          if (hasOpened) dotsHtml += `<span class="cal-dot" style="background:#9333EA;"></span>`;
-          if (hasExpiry) dotsHtml += `<span class="cal-dot" style="background:#DC2626;"></span>`;
-          dotsHtml += `</div>`;
-        }
-
-        dCell.innerHTML = `<span>${day}</span>${dotsHtml}`;
-        dCell.onclick = () => {
-          calSelectedDateStr = dateStr;
-          renderCalendar();
-        };
-        daysGrid.appendChild(dCell);
-      }
-
-      renderCalendarEventsList(dateMap[calSelectedDateStr] || []);
-    }
-
-    function renderCalendarEventsList(events) {
-      const listEl = document.getElementById("calDayEventList");
-      const titleEl = document.getElementById("calSelectedDateText");
-      if (!listEl) return;
-
-      let filteredEvents = events;
-      if (calEventTypeFilter !== "全部") {
-        filteredEvents = events.filter(e => e.type === calEventTypeFilter);
-      }
-
-      if (titleEl) titleEl.innerText = `${calSelectedDateStr} 时间线清单 (${filteredEvents.length}条)`;
-      listEl.innerHTML = "";
-
-      if (filteredEvents.length === 0) {
-        listEl.innerHTML = `<div class="empty-prompt" style="padding:24px 0; font-size:13px;">当天暂无匹配的活动事件</div>`;
-        return;
-      }
-
-      filteredEvents.forEach(({ type, item }) => {
-        const row = document.createElement("div");
-        row.className = "item-card";
-        row.onclick = () => openEditModal(item.id);
-
-        let typeBadge = "";
-        if (type === "新增") typeBadge = `<span class="tag-meta" style="background:#DBEAFE; color:#1D4ED8;">➕ 新增入库</span>`;
-        if (type === "开封") typeBadge = `<span class="tag-meta" style="background:#F3E8FF; color:#7E22CE;">✂️ 首次开封</span>`;
-        if (type === "到期") typeBadge = `<span class="tag-meta" style="background:#FEE2E2; color:#B91C1C;">⏰ 保质到期</span>`;
-
-        row.innerHTML = `
-          <div class="card-thumb">
-            ${item.image ? `<img src="${item.image}">` : `<span class="fallback-icon">${CAT_ICONS[normalizeCat(item.category)] || '📦'}</span>`}
-          </div>
-          <div class="card-main">
-            <div class="title-row">
-              <span class="item-name">${item.name}</span>
-              ${typeBadge}
-            </div>
-            <div class="tags-container">
-              <span class="tag-meta tag-cat">${normalizeCat(item.category)}</span>
-              <span class="tag-meta tag-unopened">${item.status || '未开封'}</span>
-              ${item.quantity > 1 ? `<span class="tag-meta tag-qty">×${item.quantity}</span>` : ''}
-              ${item.price ? `<span class="tag-meta tag-price">¥${item.price}</span>` : ''}
-              ${item.location ? `<span class="tag-meta tag-loc">📍${item.location}</span>` : ''}
-            </div>
-            <div class="expiry-line">
-              <span>到期日: ${item.expiry || '-'}</span>
-            </div>
-          </div>
-        `;
-        listEl.appendChild(row);
-      });
-    }
-
-    function renderDashboardView() {
-      const tagCloudWrap = document.getElementById("tagCloudContainer");
-      if (!tagCloudWrap) return;
-      const items = getItems();
-
-      const tagFreq = {};
-      items.forEach(i => {
-        parseItemTags(i.tags).forEach(t => {
-          tagFreq[t] = (tagFreq[t] || 0) + 1;
-        });
-      });
-
-      const sortedTags = Object.keys(tagFreq).sort((a, b) => tagFreq[b] - tagFreq[a]);
-      tagCloudWrap.innerHTML = "";
-
-      if (sortedTags.length === 0) {
-        tagCloudWrap.innerHTML = `<span style="font-size:12px; color:var(--text-tertiary);">暂无自定义标签，可在添加时录入</span>`;
-      } else {
-        sortedTags.forEach(t => {
-          const pill = document.createElement("button");
-          pill.className = `tag-cloud-pill ${dashboardSelectedTags.has(t) ? 'active' : ''}`;
-          pill.innerText = `#${t} (${tagFreq[t]})`;
-          pill.onclick = () => {
-            if (dashboardSelectedTags.has(t)) dashboardSelectedTags.delete(t);
-            else dashboardSelectedTags.add(t);
-            renderDashboardView();
-          };
-          tagCloudWrap.appendChild(pill);
-        });
-      }
-
-      let matched = items.filter(it => {
-        const d = calcDueDays(it.expiry).days;
-        if (dashboardFilterExpiry === "临期" && (d < 0 || d > 30)) return false;
-        if (dashboardFilterExpiry === "过期" && d >= 0) return false;
-        if (dashboardFilterExpiry === "充足" && d <= 30) return false;
-
-        const isSm = Boolean(it.isSample || /小样|中样/i.test(it.name || "") || /小样/i.test(it.tags || ""));
-        if (dashboardFilterSpec === "小样" && !isSm) return false;
-        if (dashboardFilterSpec === "正装" && isSm) return false;
-
-        if (dashboardSelectedTags.size > 0) {
-          const itTags = parseItemTags(it.tags);
-          const hasSelected = Array.from(dashboardSelectedTags).some(st => itTags.includes(st));
-          if (!hasSelected) return false;
-        }
-        return true;
-      });
-
-      const countText = document.getElementById("dashboardResultCountText");
-      if (countText) countText.innerText = `筛选结果清单 (${matched.length}件)`;
-
-      const container = document.getElementById("filterResultCardsContainer");
-      if (container) {
-        container.innerHTML = "";
-        matched.forEach(it => {
-          container.appendChild(createItemCard(it, false));
-        });
-      }
-    }
-
-    function setDashboardFilter(type, val, el) {
-      if (type === "expiry") {
-        dashboardFilterExpiry = val;
-        document.querySelectorAll("#expiryHealthFilterGroup button").forEach(b => b.classList.toggle("active", b === el));
-      } else if (type === "spec") {
-        dashboardFilterSpec = val;
-        document.querySelectorAll("#sampleFilterGroup button").forEach(b => b.classList.toggle("active", b === el));
-      }
-      renderDashboardView();
-    }
-
-    function resetDashboardFilters() {
-      dashboardFilterExpiry = "全部";
-      dashboardFilterSpec = "全部";
-      dashboardSelectedTags.clear();
-      document.querySelectorAll("#expiryHealthFilterGroup button").forEach(b => b.classList.toggle("active", b.getAttribute("data-val") === "全部"));
-      document.querySelectorAll("#sampleFilterGroup button").forEach(b => b.classList.toggle("active", b.getAttribute("data-val") === "全部"));
-      renderDashboardView();
-    }
-
-    function renderStatsView() {
-      const container = document.getElementById("statsRunwayList");
-      const tagsContainer = document.getElementById("statsTagsContainer");
-      const tagTotalText = document.getElementById("statsTagTotalText");
-      if (!container || !tagsContainer) return;
-
-      const allItems = getItems();
-      const activeItems = allItems.filter(i => i.status !== "空瓶");
-
-      const statsMap = {};
-      TWO_CHAR_CATS.forEach(cat => {
-        statsMap[cat] = { totalDays: 0, fullCount: 0, sampleCount: 0, sampleDays: 0 };
-      });
-
-      activeItems.forEach(item => {
-        const cat = normalizeCat(item.category);
-        const { estDays, isSample } = calculateConsumption(item);
-        if (statsMap[cat]) {
-          statsMap[cat].totalDays += estDays;
-          if (isSample) {
-            statsMap[cat].sampleCount += (parseInt(item.quantity, 10) || 1);
-            statsMap[cat].sampleDays += estDays;
-          } else {
-            statsMap[cat].fullCount += (parseInt(item.quantity, 10) || 1);
-          }
-        }
-      });
-
-      const activeCats = TWO_CHAR_CATS
-        .filter(c => statsMap[c].totalDays > 0)
-        .sort((a, b) => statsMap[a].totalDays - statsMap[b].totalDays);
-
-      if (activeCats.length === 0) {
-        container.innerHTML = `<div class="empty-prompt" style="padding:24px 0;">当前暂无未开封/使用中的存货</div>`;
-      } else {
-        let html = "";
-        activeCats.forEach(cat => {
-          const data = statsMap[cat];
-          const days = data.totalDays;
-          const months = (days / 30).toFixed(1);
-
-          let statusText = `~${months} 个月 (${days}天)`;
-          let badgeCls = "runway-safe";
-          let barColor = "var(--success)";
-          let alertTip = "";
-
-          if (days < 30) {
-            badgeCls = "runway-danger";
-            barColor = "var(--danger)";
-            alertTip = "⚠️ 即将断货，可物色补货";
-          } else if (days <= 180) {
-            badgeCls = "runway-safe";
-            barColor = "var(--success)";
-            alertTip = "🟢 周期健康，正常消耗";
-          } else if (days <= 365) {
-            badgeCls = "runway-warning";
-            barColor = "var(--warning)";
-            alertTip = "⏳ 够用大半年，切勿复购";
-          } else {
-            badgeCls = "runway-overload";
-            barColor = "#9333EA";
-            alertTip = "🚨 严重超标！可用超 1 年，坚决别买";
-          }
-
-          const barPct = Math.min(100, Math.round((days / 365) * 100));
-
-          html += `
-            <div class="stat-row-card">
-              <div class="stat-row-top">
-                <span>${CAT_ICONS[cat] || "📦"} ${cat}</span>
-                <span class="badge-runway ${badgeCls}">${statusText}</span>
-              </div>
-              <div class="stat-bar-track">
-                <div class="stat-bar-fill" style="width:${barPct}%; background:${barColor};"></div>
-              </div>
-              <div class="stat-row-sub">
-                <span>正装 ${data.fullCount} 件</span>
-                ${data.sampleCount > 0 ? `<span>小样 ${data.sampleCount} 件 (~${data.sampleDays}天)</span>` : ''}
-                <span style="margin-left:auto; font-weight:600;">${alertTip}</span>
-              </div>
-            </div>
-          `;
-        });
-        container.innerHTML = html;
-      }
-
-      const tagCountMap = {};
-      allItems.forEach(i => {
-        parseItemTags(i.tags).forEach(tag => {
-          tagCountMap[tag] = (tagCountMap[tag] || 0) + 1;
-        });
-      });
-
-      const sortedTags = Object.keys(tagCountMap).sort((a, b) => tagCountMap[b] - tagCountMap[a]);
-      const totalUniqueTags = sortedTags.length;
-
-      if (tagTotalText) {
-        tagTotalText.innerText = `共 ${totalUniqueTags} 个独立标签`;
-      }
-
-      if (totalUniqueTags === 0) {
-        tagsContainer.innerHTML = `<div class="empty-prompt" style="padding:24px 0; font-size:12px;">暂无标签数据</div>`;
-        return;
-      }
-
-      const maxTagCount = Math.max(...Object.values(tagCountMap), 1);
-      let tagHtml = `<div class="stat-tags-grid">`;
-
-      sortedTags.forEach(tag => {
-        const count = tagCountMap[tag];
-        const pct = Math.round((count / maxTagCount) * 100);
-        tagHtml += `
-          <div class="stat-tag-pill-card">
-            <div class="stat-tag-name-row">
-              <span style="color:var(--text-main); font-size:12.5px;">#${tag}</span>
-              <span class="stat-tag-count-badge">${count}件</span>
-            </div>
-            <div class="stat-bar-track" style="height:4px; margin-top:2px;">
-              <div class="stat-bar-fill" style="width:${pct}%; background:#6366F1;"></div>
-            </div>
-          </div>
-        `;
-      });
-      tagHtml += `</div>`;
-      tagsContainer.innerHTML = tagHtml;
-    }
-
-    function openModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.style.display = "flex";
-    }
-
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.style.display = "none";
-    }
-
-    function handleBackdropClick(event, id) {
-      if (event.target === event.currentTarget) closeModal(id);
-    }
-
-    function openAddModal() {
-      document.getElementById("modalTitle").innerText = "添加物品";
-      document.getElementById("itemId").value = "";
-      document.getElementById("itemForm").reset();
-
-      const todayStr = new Date().toISOString().slice(0, 10);
-      document.getElementById("itemCreatedAt").value = todayStr;
-      document.getElementById("itemOpenedAt").value = "";
-      document.getElementById("itemQuantity").value = "1";
-      document.getElementById("itemPrice").value = "";
-      document.getElementById("itemLocation").value = "";
-      document.getElementById("itemNotes").value = "";
-      document.getElementById("btnDelInModal").style.display = "none";
-
-      currentImageData = null;
-      updateCameraBanner();
-      openModal("manualModal");
-    }
-
-    function openEditModal(id) {
-      const item = getItems().find(x => x.id === id);
-      if (!item) return;
-
-      document.getElementById("modalTitle").innerText = "物品详情";
-      document.getElementById("itemId").value = item.id;
-      document.getElementById("itemName").value = item.name || "";
-      document.getElementById("itemCat").value = normalizeCat(item.category);
-      document.getElementById("itemStatus").value = item.status || "未开封";
-      document.getElementById("itemCapacity").value = item.capacity || "";
-      document.getElementById("itemIsSample").checked = Boolean(item.isSample || /小样|中样/i.test(item.name || ""));
-      document.getElementById("itemQuantity").value = item.quantity || 1;
-      document.getElementById("itemPrice").value = item.price !== undefined ? item.price : "";
-
-      document.getElementById("itemCreatedAt").value = item.createdAt ? item.createdAt.slice(0, 10) : "";
-      document.getElementById("itemOpenedAt").value = item.openedAt || "";
-      document.getElementById("itemExpiry").value = item.expiry || "";
-      document.getElementById("itemTags").value = parseItemTags(item.tags).join(" ");
-      document.getElementById("itemLocation").value = item.location || "";
-      document.getElementById("itemNotes").value = item.notes || "";
-
-      document.getElementById("btnDelInModal").style.display = "inline-block";
-      currentImageData = item.image || null;
-      updateCameraBanner();
-      openModal("manualModal");
-    }
-
-    function adjustModalQty(delta) {
-      const input = document.getElementById("itemQuantity");
-      let val = parseInt(input.value, 10) || 1;
-      val = Math.max(1, val + delta);
-      input.value = val;
-    }
-
-    function deleteCurrentModalItem() {
-      const id = document.getElementById("itemId").value;
-      if (confirm("确定要删除这件物品吗？")) {
-        const items = getItems().filter(x => x.id !== id);
-        saveItems(items);
-        closeModal("manualModal");
-      }
-    }
-
-    function handleImageSelected(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const MAX_WIDTH = 600;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > MAX_WIDTH) {
-            height = Math.round((height * MAX_WIDTH) / width);
-            width = MAX_WIDTH;
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, width, height);
-
-          currentImageData = canvas.toDataURL("image/jpeg", 0.75);
-          updateCameraBanner();
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function updateCameraBanner() {
-      const banner = document.getElementById("cameraBanner");
-      if (!banner) return;
-      if (currentImageData) {
-        banner.innerHTML = `<img src="${currentImageData}"><span class="retake-badge">重拍 / 替换</span>`;
-      } else {
-        banner.innerHTML = `<span style="font-size:26px;">📷</span><span style="font-size:13px; font-weight:600;">拍照或选取包装图</span>`;
-      }
-    }
-
-    function handleFormSubmit(e) {
-      e.preventDefault();
-      const id = document.getElementById("itemId").value;
-      const items = getItems();
-
-      const name = document.getElementById("itemName").value.trim();
-      const category = document.getElementById("itemCat").value;
-      const status = document.getElementById("itemStatus").value;
-      const capacity = document.getElementById("itemCapacity").value.trim();
-      const isSample = document.getElementById("itemIsSample").checked;
-      const quantity = Math.max(1, parseInt(document.getElementById("itemQuantity").value, 10) || 1);
-      const priceVal = document.getElementById("itemPrice").value.trim();
-      const price = priceVal !== "" ? parseFloat(priceVal) : "";
-
-      const createdAtStr = document.getElementById("itemCreatedAt").value;
-      const openedAt = document.getElementById("itemOpenedAt").value;
-      const expiry = document.getElementById("itemExpiry").value;
-      const tags = document.getElementById("itemTags").value.trim();
-      const location = document.getElementById("itemLocation").value.trim();
-      const notes = document.getElementById("itemNotes").value.trim();
-
-      const itemData = {
-        id: id || "item_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-        name,
-        category,
-        status,
-        capacity,
-        isSample,
-        quantity,
-        price,
-        createdAt: createdAtStr ? new Date(createdAtStr + "T12:00:00").toISOString() : new Date().toISOString(),
-        openedAt: openedAt || "",
-        expiry,
-        tags,
-        location,
-        notes,
-        image: currentImageData || ""
-      };
-
-      if (id) {
-        const idx = items.findIndex(x => x.id === id);
-        if (idx !== -1) items[idx] = itemData;
-      } else {
-        items.unshift(itemData);
-      }
-
-      saveItems(items);
-      closeModal("manualModal");
-    }
-
-    function processIncomingItemsWithDupCheck(incomingList) {
-      if (!incomingList || incomingList.length === 0) {
-        alert("未解析到任何有效物品数据");
-        return;
-      }
-
-      const existingItems = getItems();
-      const nonDuplicates = [];
-      const duplicateConflicts = [];
-
-      incomingList.forEach(incoming => {
-        const matchedExisting = existingItems.find(ex =>
-          (ex.name || "").trim().toLowerCase() === (incoming.name || "").trim().toLowerCase() &&
-          (ex.expiry || "").trim() === (incoming.expiry || "").trim()
-        );
-
-        if (matchedExisting) {
-          duplicateConflicts.push({ incoming, existing: matchedExisting });
-        } else {
-          nonDuplicates.push(incoming);
-        }
-      });
-
-      if (duplicateConflicts.length === 0) {
-        commitImportedItems(nonDuplicates, existingItems);
-        alert(`成功导入 ${nonDuplicates.length} 件物品！`);
-        return;
-      }
-
-      pendingIncomingItems = nonDuplicates;
-      pendingDuplicatesQueue = duplicateConflicts;
-      promptNextDuplicate();
-    }
-
-    function promptNextDuplicate() {
-      if (pendingDuplicatesQueue.length === 0) {
-        const existingItems = getItems();
-        commitImportedItems(pendingIncomingItems, existingItems);
-        closeModal("dupModal");
-        return;
-      }
-
-      curDuplicateConflict = pendingDuplicatesQueue[0];
-      const total = pendingDuplicatesQueue.length;
-      document.getElementById("dupCurrentIndex").innerText = "1";
-      document.getElementById("dupTotalCount").innerText = total;
-
-      document.getElementById("dupItemName").innerText = curDuplicateConflict.incoming.name;
-      document.getElementById("dupItemExpiry").innerText = "保质期至: " + (curDuplicateConflict.incoming.expiry || "-");
-      document.getElementById("dupExistingQty").innerText = curDuplicateConflict.existing.quantity || 1;
-      document.getElementById("dupIncomingQty").innerText = "+" + (curDuplicateConflict.incoming.quantity || 1);
-
-      openModal("dupModal");
-    }
-
-    function resolveDupAction(action) {
-      if (!curDuplicateConflict) return;
-      let existingItems = getItems();
-
-      if (action === "add") {
-        const itemToUpdate = existingItems.find(x => x.id === curDuplicateConflict.existing.id);
-        if (itemToUpdate) {
-          const addQty = parseInt(curDuplicateConflict.incoming.quantity, 10) || 1;
-          itemToUpdate.quantity = (parseInt(itemToUpdate.quantity, 10) || 1) + addQty;
-        }
-        pendingDuplicatesQueue.shift();
-        saveItems(existingItems);
-        promptNextDuplicate();
-      } else if (action === "skip") {
-        pendingDuplicatesQueue.shift();
-        promptNextDuplicate();
-      } else if (action === "new") {
-        const newItem = { 
-          ...curDuplicateConflict.incoming, 
-          id: "item_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7) 
-        };
-        pendingIncomingItems.push(newItem);
-        pendingDuplicatesQueue.shift();
-        promptNextDuplicate();
-      } else if (action === "addAll") {
-        pendingDuplicatesQueue.forEach(conflict => {
-          const itemToUpdate = existingItems.find(x => x.id === conflict.existing.id);
-          if (itemToUpdate) {
-            const addQty = parseInt(conflict.incoming.quantity, 10) || 1;
-            itemToUpdate.quantity = (parseInt(itemToUpdate.quantity, 10) || 1) + addQty;
-          }
-        });
-        saveItems(existingItems);
-        pendingDuplicatesQueue = [];
-        promptNextDuplicate();
-      } else if (action === "skipAll") {
-        pendingDuplicatesQueue = [];
-        promptNextDuplicate();
-      }
-    }
-
-    function cancelDuplicateResolution() {
-      pendingDuplicatesQueue = [];
-      const existingItems = getItems();
-      commitImportedItems(pendingIncomingItems, existingItems);
-      closeModal("dupModal");
-    }
-
-    function commitImportedItems(newItems, currentVaultItems) {
-      if (newItems.length > 0) {
-        newItems.forEach(item => {
-          currentVaultItems.unshift(item);
-        });
-        saveItems(currentVaultItems);
-      }
-      renderCards();
-      renderCalendar();
-      alert(`导入完成！共新增/更新了 ${newItems.length} 件物品。`);
-    }
-
-    function toggleTitleMenu(e) {
-      if (e) e.stopPropagation();
-      document.getElementById("titleDropdownMenu").classList.toggle("show");
-    }
-
-    function closeTitleMenu() {
-      const menu = document.getElementById("titleDropdownMenu");
-      if (menu) menu.classList.remove("show");
-    }
-
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest("#titleDropdownMenu") && !e.target.closest(".title-menu-trigger")) {
-        closeTitleMenu();
-      }
-    });
-
-    function switchNavTab(tab) {
-      currentNavTab = tab;
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      document.querySelectorAll(".tab-page").forEach(p => p.classList.remove("active"));
-
-      const searchRow = document.getElementById("searchFilterRow");
-      const segBar = document.getElementById("lifecycleSegmentBar");
-      const catWrap = document.getElementById("catPillsContainer");
-      const layoutBtn = document.getElementById("btnLayoutToggle");
-
-      const isInv = (tab === "inventory");
-      if (searchRow) searchRow.style.display = isInv ? "flex" : "none";
-      if (segBar) segBar.style.display = isInv ? "flex" : "none";
-      if (catWrap) catWrap.style.display = isInv ? "flex" : "none";
-      if (layoutBtn) layoutBtn.style.display = isInv ? "inline-flex" : "none";
-
-      if (tab === "inventory") {
-        document.getElementById("navInventory").classList.add("active");
-        document.getElementById("tabInventory").classList.add("active");
-        renderCards();
-      } else if (tab === "filter") {
-        document.getElementById("navFilter").classList.add("active");
-        document.getElementById("tabFilter").classList.add("active");
-        renderDashboardView();
-      } else if (tab === "calendar") {
-        document.getElementById("navCalendar").classList.add("active");
-        document.getElementById("tabCalendar").classList.add("active");
-        renderCalendar();
-      } else if (tab === "stats") {
-        document.getElementById("navStats").classList.add("active");
-        document.getElementById("tabStats").classList.add("active");
-        renderStatsView();
-      }
-    }
-
-    const fabCat = document.getElementById("fabCat");
-    let fabPressTimer = null;
-    let fabIsLongPress = false;
-    let fabMoved = false;
-
-    fabCat.addEventListener("pointerdown", (e) => {
-      e.stopPropagation();
-      fabMoved = false;
-      fabIsLongPress = false;
-      fabPressTimer = setTimeout(() => {
-        fabIsLongPress = true;
-        if (navigator.vibrate) navigator.vibrate(50);
-        openAddModal();
-      }, 450);
-    });
-
-    fabCat.addEventListener("pointermove", () => {
-      fabMoved = true;
-      clearTimeout(fabPressTimer);
-    });
-
-    fabCat.addEventListener("pointerup", (e) => {
-      e.stopPropagation();
-      clearTimeout(fabPressTimer);
-      if (!fabMoved && !fabIsLongPress) {
-        document.getElementById("importFileInput").click();
-      }
-    });
-
-    fabCat.addEventListener("pointercancel", () => clearTimeout(fabPressTimer));
-
-    function getGhConfig() {
-      try {
-        const raw = localStorage.getItem(GITHUB_CFG_KEY);
-        return raw ? JSON.parse(raw) : { repo: "kikuroko-rgb/cosmetics", token: "", filename: "data.json" };
-      } catch (e) {
-        return { repo: "kikuroko-rgb/cosmetics", token: "", filename: "data.json" };
-      }
-    }
-
-    function saveRepoConfig() {
-      const repo = cleanHeaderValue(document.getElementById("cfgRepo").value);
-      const token = cleanHeaderValue(document.getElementById("cfgToken").value);
-      const filename = cleanHeaderValue(document.getElementById("cfgFilename").value) || "data.json";
-
-      if (!token) return alert("请粘贴合法的 GitHub Token");
-      localStorage.setItem(GITHUB_CFG_KEY, JSON.stringify({ repo, token, filename }));
-      closeModal("repoModal");
-      pullFromRepo();
-      alert("GitHub 配置保存成功，正在同步数据！");
-    }
-
-    function openRepoConfigModal() {
-      closeTitleMenu();
-      const cfg = getGhConfig();
-      document.getElementById("cfgRepo").value = cfg.repo || "kikuroko-rgb/cosmetics";
-      document.getElementById("cfgToken").value = cfg.token || "";
-      document.getElementById("cfgFilename").value = cfg.filename || "data.json";
-      openModal("repoModal");
-    }
-
-    let currentFileSha = "";
-
-    async function pullFromRepo() {
-      const cfg = getGhConfig();
-      const cleanToken = cleanHeaderValue(cfg.token);
-      const badge = document.getElementById("syncStatusBadge");
-
-      if (!cleanToken || !cfg.repo) {
-        badge.innerText = "● 本地";
-        badge.className = "badge-sync";
-        return;
-      }
-
-      const url = `https://api.github.com/repos/${cfg.repo}/contents/${cfg.filename || "data.json"}`;
-      try {
-        const res = await fetch(url, {
-          headers: {
-            "Accept": "application/vnd.github.v3+json",
-            "Authorization": `token ${cleanToken}`
-          }
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          currentFileSha = data.sha;
-          const content = decodeURIComponent(escape(atob(data.content.replace(/\s/g, ''))));
-          const cloudItems = JSON.parse(content);
-
-          if (Array.isArray(cloudItems)) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudItems));
-            updateCounts();
-            renderCategoryPills();
-            if (currentNavTab === "inventory") renderCards();
-          }
-          badge.innerText = "● 已连云端";
-          badge.className = "badge-sync online";
-        } else {
-          badge.innerText = "● 同步异常";
-          badge.className = "badge-sync";
-        }
-      } catch (err) {
-        badge.innerText = "● 本地";
-        badge.className = "badge-sync";
-      }
-    }
-
-    async function pushToRepo(items) {
-      const cfg = getGhConfig();
-      const cleanToken = cleanHeaderValue(cfg.token);
-      if (!cleanToken || !cfg.repo) return;
-
-      const url = `https://api.github.com/repos/${cfg.repo}/contents/${cfg.filename || "data.json"}`;
-      const jsonStr = JSON.stringify(items, null, 2);
-      
-      const uint8Array = new TextEncoder().encode(jsonStr);
-      let binary = "";
-      const len = uint8Array.byteLength;
-      const chunkSize = 0x8000;
-      for (let i = 0; i < len; i += chunkSize) {
-        binary += String.fromCharCode.apply(null, uint8Array.subarray(i, Math.min(i + chunkSize, len)));
-      }
-      const b64 = btoa(binary);
-
-      try {
-        const bodyData = { message: "update cosmetics vault", content: b64 };
-        if (currentFileSha) bodyData.sha = currentFileSha;
-
-        const res = await fetch(url, {
-          method: "PUT",
-          headers: {
-            "Accept": "application/vnd.github.v3+json",
-            "Authorization": `token ${cleanToken}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(bodyData)
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          currentFileSha = data.content.sha;
-          const badge = document.getElementById("syncStatusBadge");
-          badge.innerText = "● 已连云端";
-          badge.className = "badge-sync online";
-        }
-      } catch (e) {
-        console.error("云端推送失败", e);
-      }
-    }
-
-    function triggerManualSync() {
-      closeTitleMenu();
-      pullFromRepo();
-      alert("正在从 GitHub 仓库拉取最新数据...");
-    }
-
-    function exportDataJson() {
-      closeTitleMenu();
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(getItems(), null, 2));
-      const a = document.createElement("a");
-      a.href = dataStr;
-      a.download = `临期管家备份_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-    }
-
-    function importDataJson(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        try {
-          const parsed = JSON.parse(ev.target.result);
-          const incomingList = Array.isArray(parsed) ? parsed : (parsed.items || [parsed]);
-          
-          if (!incomingList || incomingList.length === 0) {
-            alert("更新包中未检测到有效数据");
-            return;
-          }
-
-          const formattedList = incomingList.filter(x => x && x.name).map((x, idx) => ({
-            id: "item_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7) + "_" + idx,
-            name: String(x.name).trim(),
-            category: normalizeCat(x.category || x.cat),
-            status: x.status || "未开封",
-            createdAt: x.createdAt || new Date().toISOString(),
-            openedAt: x.openedAt || "",
-            expiry: x.expiry || x.dueDate || "",
-            price: (x.price !== undefined && x.price !== "") ? parseFloat(x.price) : "",
-            capacity: x.capacity || "",
-            estDays: x.estDays || x.useDays || "",
-            quantity: parseInt(x.quantity || x.count || x.qty, 10) || 1,
-            isSample: Boolean(x.isSample || /小样/i.test(x.name)),
-            tags: x.tags || "",
-            location: x.location || "",
-            notes: x.notes || "",
-            image: x.image || ""
-          }));
-
-          processIncomingItemsWithDupCheck(formattedList);
-          e.target.value = "";
-        } catch (err) {
-          console.error(err);
-          alert("❌ 更新包解析失败，请检查文件格式");
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function clearAllItemsPrompt() {
-      closeTitleMenu();
-      if (confirm("确定要彻底清空本地所有物品数据吗？此操作无法撤销！")) {
-        saveItems([]);
-        alert("已清空所有物品数据！");
-      }
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      renderCategoryPills();
-      updateCounts();
-      updateLayoutButton();
-      renderCards();
-      pullFromRepo();
-    });
-  </script>
+    <!-- 按依赖顺序加载拆分后的 3 个独立 JS 模块 -->
+    <script src="./storage-sync.js"></script>
+    <script src="./setlist-rules.js"></script>
+    <script src="./app-ui.js"></script>
 </body>
 </html>
